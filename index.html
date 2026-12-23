@@ -337,7 +337,7 @@
     <div id="sectionTeknisi" class="card" style="display:none;">
       <div class="card-header">
         <h2>Registrasi & Manajemen Akun Teknisi</h2>
-        <span style="font-size:12.5px;color:#6b7280;">Akun otomatis sinkron ke seluruh HP teknisi</span>
+        <span style="font-size:12.5px;color:#6b7280;">Akun tersimpan aman di Cloud Firebase (Anti-Overwrite)</span>
       </div>
       <div class="card-body">
         <form id="registerTechForm">
@@ -390,39 +390,14 @@
   const STORAGE_SESSION = 'tenjolink_fb_session';
 
   const defaultUsers = [
-    { id: 'u1', nama: 'Administrator NOC', username: 'admin', password: 'admin123', area: 'Pusat', role: 'admin' },
-    { id: 'u2', nama: 'Teknisi Lapangan 1', username: 'teknisi1', password: '123456', area: 'Area Tenjo', role: 'teknisi' },
-    { id: 'u3', nama: 'Teknisi Lapangan 2', username: 'teknisi2', password: '123456', area: 'Area Tenjo', role: 'teknisi' }
+    { id: 'u1', nama: 'Administrator NOC', username: 'admin', password: 'admin123', area: 'Pusat', role: 'admin' }
   ];
 
   let users = JSON.parse(localStorage.getItem(STORAGE_USERS)) || defaultUsers;
-  let tickets = JSON.parse(localStorage.getItem(STORAGE_TICKETS)) || [
-    {
-      woNumber: '#WO1604248724',
-      jenisWo: 'PSB',
-      idPelanggan: '',
-      noInternet: '',
-      namaPelanggan: 'M. Nayar bin ibnu hasan',
-      alamat: 'Jl raya foresta tretes warung sate',
-      koordinat: 'https://maps.app.goo.gl/VvacrHnNjRyJV4G56',
-      keterangan: '',
-      noHp: '085257934054',
-      odp: '',
-      paket: 'Paket 165rb',
-      pembuatanWo: 'Selasa, 16 April 2024',
-      selesaiWo: '-',
-      fotoKtp: '',
-      assignedTo: ['teknisi1'],
-      hasilRedaman: '',
-      catatanTeknisi: '',
-      completedBy: '',
-      completedAt: '',
-      status: 'Proses'
-    }
-  ];
-
+  let tickets = JSON.parse(localStorage.getItem(STORAGE_TICKETS)) || [];
   let currentUser = null;
   let currentKtpBase64 = '';
+  let cloudLoaded = false;
 
   function isAdmin() {
     return currentUser && currentUser.role === 'admin';
@@ -434,30 +409,53 @@
     badge.textContent = text;
   }
 
+  // Ambil & gabungkan seluruh node database agar user lama tidak pernah hilang atau tertimpa
   async function syncFromFirebase(notify = false) {
     try {
-      const res = await fetch(`${FIREBASE_URL}/tenjolinkData.json`);
+      const res = await fetch(`${FIREBASE_URL}/.json`);
       if (!res.ok) throw new Error('HTTP ' + res.status);
-      const data = await res.json();
-      if (data) {
-        if (Array.isArray(data.users) && data.users.length > 0) {
-          users = data.users;
-          localStorage.setItem(STORAGE_USERS, JSON.stringify(users));
-        }
-        if (Array.isArray(data.tickets)) {
-          tickets = data.tickets;
-          localStorage.setItem(STORAGE_TICKETS, JSON.stringify(tickets));
-        }
-      } else {
-        await pushToFirebase();
+      const rootData = await res.json();
+
+      let mergedUsersMap = new Map();
+      defaultUsers.forEach(u => mergedUsersMap.set(u.username.toLowerCase(), u));
+      users.forEach(u => mergedUsersMap.set(u.username.toLowerCase(), u));
+
+      let mergedTicketsMap = new Map();
+      tickets.forEach(t => mergedTicketsMap.set(t.woNumber, t));
+
+      if (rootData && typeof rootData === 'object') {
+        const candidates = [rootData.tenjolinkData, rootData.tenjolink_data, rootData];
+        candidates.forEach(node => {
+          if (node && typeof node === 'object') {
+            if (Array.isArray(node.users)) {
+              node.users.forEach(u => {
+                if (u && u.username) mergedUsersMap.set(u.username.toLowerCase(), u);
+              });
+            }
+            if (Array.isArray(node.tickets)) {
+              node.tickets.forEach(t => {
+                if (t && t.woNumber) mergedTicketsMap.set(t.woNumber, t);
+              });
+            }
+          }
+        });
       }
+
+      users = Array.from(mergedUsersMap.values());
+      tickets = Array.from(mergedTicketsMap.values());
+      localStorage.setItem(STORAGE_USERS, JSON.stringify(users));
+      localStorage.setItem(STORAGE_TICKETS, JSON.stringify(tickets));
+
+      cloudLoaded = true;
       setCloudBadge(true, '● Cloud Firebase Aktif');
+
       if (currentUser) {
         renderUserTable();
+        renderTechCheckboxes(getSelectedTechUsernames());
         renderTicketTable();
         renderHistoryTable();
       }
-      if (notify) showToast('Data tersinkron dengan Cloud Firebase!');
+      if (notify) showToast('Data tersinkron aman dengan Cloud Firebase!');
     } catch (err) {
       setCloudBadge(false, '● Gagal Terhubung ke Firebase');
       if (notify) showToast('Gagal terhubung ke Firebase.');
@@ -579,7 +577,7 @@
     rolePill.className = 'role-pill ' + (isAdmin() ? 'role-admin' : 'role-tech');
 
     applyRolePermissions();
-    renderTechCheckboxes(['teknisi1']);
+    renderTechCheckboxes([]);
     renderTicketTable();
     renderHistoryTable();
     renderUserTable();
@@ -591,7 +589,7 @@
     } else if (tickets.length > 0) {
       loadTicket(tickets[0].woNumber);
     } else {
-      toggleWoMode();
+      generateNewWO('PSB');
     }
   }
 
@@ -619,6 +617,7 @@
   document.getElementById('registerTechForm').addEventListener('submit', async function(e) {
     e.preventDefault();
     if (!isAdmin()) return;
+    await syncFromFirebase(false);
     const nama = document.getElementById('regNama').value.trim();
     const username = document.getElementById('regUser').value.trim().toLowerCase();
     const password = document.getElementById('regPass').value.trim();
@@ -633,7 +632,7 @@
     renderUserTable();
     renderTechCheckboxes(getSelectedTechUsernames());
     e.target.reset();
-    showToast(`Akun "${nama}" tersimpan ke Cloud!`);
+    showToast(`Akun "${nama}" tersimpan permanen ke Cloud!`);
   });
 
   async function deleteUser(username) {
@@ -666,7 +665,11 @@
   function renderTechCheckboxes(selectedList = []) {
     const container = document.getElementById('assignedTechCheckboxes');
     container.innerHTML = '';
-    users.filter(u => u.role === 'teknisi').forEach(u => {
+    const techList = users.filter(u => u.role === 'teknisi');
+    if (techList.length === 0) {
+      container.innerHTML = '<span style="font-size:12.5px;color:#6b7280;">Belum ada akun teknisi. Silakan daftarkan di tab Registrasi Teknisi.</span>';
+    }
+    techList.forEach(u => {
       const isChecked = selectedList.includes(u.username);
       const label = document.createElement('label');
       label.className = 'tech-check-chip' + (isChecked ? ' checked' : '');
@@ -742,6 +745,7 @@
     const woNum = document.getElementById('woNumber').value.trim();
     if (!woNum) return;
 
+    await syncFromFirebase(false);
     const isDone = document.getElementById('selesaiWo').value.trim() && document.getElementById('selesaiWo').value.trim() !== '-';
     const existing = tickets.find(t => t.woNumber === woNum);
 
@@ -789,7 +793,7 @@
     renderHistoryTable();
     if (document.getElementById('woNumber').value.trim() === woNum) {
       if (tickets.length > 0) loadTicket(tickets[0].woNumber);
-      else generateNewWO('MAINTENANCE');
+      else generateNewWO('PSB');
     }
     showToast(`WO ${woNum} dihapus.`);
   }
@@ -797,7 +801,7 @@
   function deleteCurrentTicket() {
     const woNum = document.getElementById('woNumber').value.trim();
     if (!woNum) return;
-    if (!tickets.some(t => t.woNumber === woNum)) { generateNewWO('MAINTENANCE'); return; }
+    if (!tickets.some(t => t.woNumber === woNum)) { generateNewWO('PSB'); return; }
     deleteTicketByNumber(woNum);
   }
 
@@ -909,6 +913,7 @@
 
   async function completeCurrentTicket() {
     const woNum = document.getElementById('woNumber').value.trim();
+    await syncFromFirebase(false);
     const idx = tickets.findIndex(item => item.woNumber === woNum);
     if (idx < 0) return;
 
