@@ -1342,8 +1342,8 @@
 
   pasangKolomKtp();
   setInterval(pasangKolomKtp, 800);
-/* === SAMAKAN LOGO LOGIN, DASHBOARD, & IKON TAB DENGAN LOGO BIRU-HIJAU TENJO === */
-(function samakanLogoTenjoCanvas() {
+/* === GANTI LOGO LOGIN & DASHBOARD DENGAN IKON BIRU-HIJAU TENJO === */
+(function gantiLogoTenjo() {
   const c = document.createElement('canvas');
   c.width = 120;
   c.height = 120;
@@ -1376,43 +1376,35 @@
 
   const logoDataUrl = c.toDataURL('image/png');
 
-  // Otomatis pasang ikon tab browser & layar utama HP
+  // Pasang ikon tab browser & layar utama HP
   let fav = document.querySelector('link[rel="icon"]');
-  if (!fav) {
-    fav = document.createElement('link');
-    fav.rel = 'icon';
-    document.head.appendChild(fav);
-  }
+  if (!fav) { fav = document.createElement('link'); fav.rel = 'icon'; document.head.appendChild(fav); }
   fav.type = 'image/png';
   fav.href = logoDataUrl;
 
   let apple = document.querySelector('link[rel="apple-touch-icon"]');
-  if (!apple) {
-    apple = document.createElement('link');
-    apple.rel = 'apple-touch-icon';
-    document.head.appendChild(apple);
-  }
+  if (!apple) { apple = document.createElement('link'); apple.rel = 'apple-touch-icon'; document.head.appendChild(apple); }
   apple.href = logoDataUrl;
 
-  // Terapkan ke halaman login & header dashboard
   function terapkanLogo() {
-    const loginWrap = document.querySelector('.login-logo-wrap');
-    if (loginWrap && !loginWrap.dataset.canvasLogo) {
-      loginWrap.innerHTML = `<img src="${logoDataUrl}" alt="TENJO" style="height:68px;width:auto;display:inline-block;">`;
-      loginWrap.dataset.canvasLogo = '1';
-    }
-
-    document.querySelectorAll('.topbar-logo, header .brand, .header-logo').forEach(box => {
-      if (!box.dataset.canvasLogo) {
-        box.innerHTML = `<img src="${logoDataUrl}" alt="TENJO" style="height:38px;width:auto;display:inline-block;">`;
-        box.dataset.canvasLogo = '1';
+    // Ganti semua gambar logo bawaan (base64 / logo lama) di halaman login maupun header
+    document.querySelectorAll('img').forEach(img => {
+      if (img.dataset.tenjoReplaced) return;
+      const isLoginOrHeader = img.closest('#loginScreen, .login-box, .login-card, header, .topbar, .navbar') || (img.src && img.src.startsWith('data:image/png;base64,') && img.id !== 'ktpPreviewImg');
+      if (isLoginOrHeader && !img.closest('#ktpPreviewBox, .ktp-box')) {
+        img.src = logoDataUrl;
+        img.style.height = img.closest('header, .topbar, .navbar') ? '38px' : '72px';
+        img.style.width = 'auto';
+        img.style.objectFit = 'contain';
+        img.dataset.tenjoReplaced = '1';
       }
     });
   }
 
   terapkanLogo();
-  setInterval(terapkanLogo, 500);
+  setInterval(terapkanLogo, 400);
 })();
+
 
   </script>
 </body>
