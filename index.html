@@ -145,7 +145,7 @@
           <button type="button" class="btn-sm btn-blue admin-only" onclick="generateNewWO('PSB')">+ WO PSB Baru</button>
           <button type="button" class="btn-sm btn-green admin-only" onclick="saveTicket()">Simpan & Tag Petugas</button>
           <button type="button" class="btn-sm btn-danger admin-only" onclick="deleteCurrentTicket()">Hapus WO</button>
-          <button type="button" class="btn-sm btn-green tech-only" id="btnCompleteCurrentWO" onclick="completeCurrentTicket()" style="display:none;">✓ Tandai WO Selesai</button>
+          <button type="button" class="btn-sm btn-green" id="btnCompleteCurrentWO" onclick="completeCurrentTicket()">✓ Tandai WO Selesai</button>
           <button type="button" class="btn-sm" onclick="copyWhatsApp()">Salin ke WA</button>
         </div>
       </div>
@@ -509,9 +509,6 @@
       document.querySelectorAll('.admin-only').forEach(el => {
         el.style.display = admin ? '' : 'none';
       });
-      document.querySelectorAll('.tech-only').forEach(el => {
-        el.style.display = admin ? 'none' : 'inline-block';
-      });
       document.getElementById('woNumber').disabled = !admin;
       document.getElementById('jenisWo').disabled = !admin;
       document.querySelectorAll('.wo-editable').forEach(inp => {
@@ -717,7 +714,7 @@
       document.getElementById('pembuatanWo').value = isAdmin() ? formatTanggalIndo(now) : '-';
       document.getElementById('selesaiWo').value = '-';
       document.getElementById('woStatusIndicator').innerHTML = '<span class="status-badge st-open">Draft / Kosong</span>';
-      document.getElementById('btnCompleteCurrentWO').style.display = 'none';
+      document.getElementById('btnCompleteCurrentWO').style.display = isAdmin() ? 'inline-block' : 'none';
       if (isAdmin()) renderTechCheckboxes([]);
       else renderReadonlyTechPills([]);
       toggleWoMode();
@@ -884,11 +881,9 @@
       renderKtpPreview(currentKtpBase64);
       toggleWoMode();
       document.getElementById('woStatusIndicator').innerHTML = `<span class="status-badge ${t.status === 'Selesai' ? 'st-done' : 'st-open'}">${t.status}</span>`;
+      document.getElementById('btnCompleteCurrentWO').style.display = t.status !== 'Selesai' ? 'inline-block' : 'none';
       if (isAdmin()) renderTechCheckboxes(assignedArr);
-      else {
-        renderReadonlyTechPills(assignedArr);
-        document.getElementById('btnCompleteCurrentWO').style.display = t.status !== 'Selesai' ? 'inline-block' : 'none';
-      }
+      else renderReadonlyTechPills(assignedArr);
       switchTab('wo');
     }
 
@@ -902,8 +897,17 @@
 
       const woNum = document.getElementById('woNumber').value.trim();
       await syncFromFirebase(false);
-      const idx = tickets.findIndex(item => item.woNumber === woNum);
-      if (idx < 0) return;
+      let idx = tickets.findIndex(item => item.woNumber === woNum);
+      if (idx < 0) {
+        if (isAdmin()) {
+          await saveTicket();
+          idx = tickets.findIndex(item => item.woNumber === woNum);
+        }
+        if (idx < 0) {
+          showToast('Simpan WO terlebih dahulu sebelum ditandai selesai!');
+          return;
+        }
+      }
 
       const now = new Date();
       tickets[idx].status = 'Selesai';
