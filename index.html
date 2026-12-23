@@ -1341,14 +1341,10 @@
 (function initEditSemuaAkun() {
   // 1. Sembunyikan kotak "Ubah Username & Password Admin Utama" yang terpisah
   function sembunyikanKotakAdmin() {
-    document.querySelectorAll('div, section, form').forEach(el => {
-      if (el.id === 'adminEditBox') {
-        el.style.display = 'none';
-      } else if (el.children.length > 0 && el.children.length <= 6 && el.textContent.includes('Ubah Username & Password Admin Utama')) {
-        el.style.display = 'none';
-      }
-    });
+    const box = document.getElementById('adminEditBox');
+    if (box) box.style.display = 'none';
   }
+
 
   // 2. Buat jendela popup Edit Akun yang rapi
   if (!document.getElementById('modalEditAkun')) {
