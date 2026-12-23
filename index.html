@@ -1284,7 +1284,63 @@
   if (typeof renderTicketTable === 'function') renderTicketTable();
   if (typeof renderUserTable === 'function') renderUserTable();
 })();
+/* === TAMBAHAN KOLOM FOTO KTP DI PENDAFTARAN PELANGGAN BARU (AUTO-DETECT) === */
+(function initKtpDaftarBaru() {
+  function pasangKolomKtp() {
+    const form = document.getElementById('formPelangganBaru');
+    if (!form || document.getElementById('newClientKtpInput')) return;
 
+    window._ktpDaftarBaruBase64 = '';
+    const ktpDiv = document.createElement('div');
+    ktpDiv.style.gridColumn = '1 / -1';
+    ktpDiv.innerHTML = `
+      <label style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">Upload Foto KTP Pelanggan</label>
+      <input type="file" id="newClientKtpInput" accept="image/*" style="font-size:12.5px;">
+      <div id="newClientKtpPreview" style="margin-top:8px;border:1px dashed #cbd5e1;border-radius:8px;padding:10px;min-height:80px;display:flex;align-items:center;justify-content:center;background:#f8fafc;">
+        <span style="font-size:12.5px;color:#94a3b8;">Belum ada Foto KTP dipilih</span>
+      </div>
+    `;
+
+    const submitBtn = form.querySelector('button[type="submit"]');
+    form.insertBefore(ktpDiv, submitBtn ? submitBtn.parentElement : null);
+
+    document.getElementById('newClientKtpInput').onchange = function (ev) {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          const canvas = document.createElement('canvas');
+          const scale = img.width > 800 ? 800 / img.width : 1;
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          window._ktpDaftarBaruBase64 = canvas.toDataURL('image/jpeg', 0.72);
+          document.getElementById('newClientKtpPreview').innerHTML = `<img src="${window._ktpDaftarBaruBase64}" style="max-height:170px;border-radius:6px;">`;
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    };
+
+    const origSubmit = form.onsubmit;
+    form.onsubmit = async function (e) {
+      const ktpData = window._ktpDaftarBaruBase64 || '';
+      if (origSubmit) await origSubmit.call(this, e);
+      if (Array.isArray(tickets) && tickets.length > 0 && ktpData) {
+        tickets[0].fotoKtp = ktpData;
+        if (typeof pushToFirebase === 'function') await pushToFirebase();
+      }
+      window._ktpDaftarBaruBase64 = '';
+      const prev = document.getElementById('newClientKtpPreview');
+      if (prev) prev.innerHTML = '<span style="font-size:12.5px;color:#94a3b8;">Belum ada Foto KTP dipilih</span>';
+    };
+  }
+
+  pasangKolomKtp();
+  setInterval(pasangKolomKtp, 800);
+})();
   </script>
 </body>
 </html>
