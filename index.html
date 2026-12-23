@@ -103,17 +103,11 @@
   <!-- HALAMAN LOGIN -->
   <div id="loginView" class="login-container">
     <div class="login-logo-wrap">
-      <svg width="210" height="58" viewBox="0 0 210 58" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <linearGradient id="tenjoGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stop-color="#0284c7"/>
-            <stop offset="100%" stop-color="#16a34a"/>
-          </linearGradient>
-        </defs>
-        <rect x="4" y="6" width="202" height="46" rx="10" fill="url(#tenjoGrad)"/>
-        <text x="105" y="33" font-family="Arial, sans-serif" font-weight="900" font-size="22" fill="#ffffff" text-anchor="middle" letter-spacing="2">tenjo</text>
-        <text x="105" y="45" font-family="Arial, sans-serif" font-weight="700" font-size="8" fill="#e0f2fe" text-anchor="middle" letter-spacing="1.5">INTERNET SERVICE PROVIDER</text>
-      </svg>
+         <svg viewBox="0 0 100 120" style="height:82px;width:auto;display:inline-block;">
+      <path d="M36 10h24v24H48a12 12 0 0 0-12 12v12H12V34h24V10z" fill="#29a9e1"/>
+      <path d="M60 34h24v24H72a12 12 0 0 0 0 24h12v24H60V82H36V58h24V34z" fill="#8bc53f"/>
+    </svg>
+
     </div>
     <p class="login-sub">Portal Working Order & Tim Teknisi</p>
     <div id="loginError" class="error-box">Username atau password salah!</div>
@@ -1342,98 +1336,6 @@
 
   pasangKolomKtp();
   setInterval(pasangKolomKtp, 800);
-/* === GANTI LOGO LOGIN & DASHBOARD DENGAN IKON BIRU-HIJAU TENJO === */
-(function gantiLogoTenjo() {
-  const c = document.createElement('canvas');
-  c.width = 120;
-  c.height = 120;
-  const ctx = c.getContext('2d');
-
-  // Kotak biru kiri-atas
-  ctx.fillStyle = '#29a9e1';
-  ctx.fillRect(42, 12, 26, 26);
-  ctx.fillRect(16, 38, 26, 26);
-  ctx.beginPath();
-  ctx.moveTo(42, 38);
-  ctx.lineTo(54, 38);
-  ctx.quadraticCurveTo(42, 38, 42, 50);
-  ctx.closePath();
-  ctx.fill();
-
-  // Kotak hijau kanan-bawah
-  ctx.fillStyle = '#8bc53f';
-  ctx.fillRect(68, 38, 26, 26);
-  ctx.fillRect(42, 64, 26, 26);
-  ctx.fillRect(68, 90, 26, 26);
-  ctx.beginPath();
-  ctx.moveTo(68, 64);
-  ctx.lineTo(80, 64);
-  ctx.quadraticCurveTo(68, 64, 68, 76);
-  ctx.quadraticCurveTo(68, 90, 80, 90);
-  ctx.lineTo(68, 90);
-  ctx.closePath();
-  ctx.fill();
-
-  const logoDataUrl = c.toDataURL('image/png');
-
-  // Pasang ikon tab browser & layar utama HP
-  let fav = document.querySelector('link[rel="icon"]');
-  if (!fav) { fav = document.createElement('link'); fav.rel = 'icon'; document.head.appendChild(fav); }
-  fav.type = 'image/png';
-  fav.href = logoDataUrl;
-
-  let apple = document.querySelector('link[rel="apple-touch-icon"]');
-  if (!apple) { apple = document.createElement('link'); apple.rel = 'apple-touch-icon'; document.head.appendChild(apple); }
-  apple.href = logoDataUrl;
-
-      function terapkanLogo() {
-    // 1. Ganti kotak teks/HTML jika logo lama dibuat dari tulisan "tenjo INTERNET SERVICE PROVIDER"
-    document.querySelectorAll('div, span, p, a, h1, h2').forEach(el => {
-      if (el.dataset.tenjoReplaced) return;
-      const txt = (el.textContent || '').trim().toUpperCase();
-      if (txt === 'INTERNET SERVICE PROVIDER' || (txt.includes('TENJO') && txt.includes('INTERNET SERVICE PROVIDER') && el.children.length <= 3)) {
-        const box = txt === 'INTERNET SERVICE PROVIDER' ? el.parentElement : el;
-        if (box && !box.dataset.tenjoReplaced) {
-          box.innerHTML = `<img src="${logoDataUrl}" alt="TENJO" style="height:88px;width:auto;display:block;margin:0 auto;">`;
-          box.style.background = 'transparent';
-          box.style.boxShadow = 'none';
-          box.style.border = 'none';
-          box.style.padding = '0';
-          box.dataset.tenjoReplaced = '1';
-        }
-      }
-    });
-
-    // 2. Ganti langsung setiap gambar <img> atau <svg> di atas kotak input Username
-    const userInput = document.querySelector('input[type="text"], input[placeholder*="Username" i]');
-    if (userInput) {
-      const inputTop = userInput.getBoundingClientRect().top;
-      document.querySelectorAll('img, svg').forEach(el => {
-        if (el.dataset.tenjoReplaced) return;
-        const rect = el.getBoundingClientRect();
-        if (rect.height > 15 && rect.top < inputTop && rect.top >= 0) {
-          if (el.tagName === 'IMG') {
-            el.src = logoDataUrl;
-            el.style.height = '88px';
-            el.style.width = 'auto';
-            el.style.objectFit = 'contain';
-            el.style.borderRadius = '0';
-            el.style.background = 'transparent';
-          } else {
-            const img = document.createElement('img');
-            img.src = logoDataUrl;
-            img.alt = 'TENJO';
-            img.style.cssText = 'height:88px;width:auto;display:block;margin:0 auto;';
-            el.replaceWith(img);
-          }
-          el.dataset.tenjoReplaced = '1';
-        }
-      });
-    }
-  }
-
-  terapkanLogo();
-  setInterval(terapkanLogo, 250);
 })();
 
 
