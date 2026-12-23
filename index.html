@@ -4,10 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>TENJO.LINK — Portal Working Order & Tim Teknisi</title>
-      <meta name="theme-color" content="#ffffff">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 100 120'%3E%3Cpath d='M36 10h24v24H48a12 12 0 0 0-12 12v12H12V34h24V10z' fill='%2329a9e1'/%3E%3Cpath d='M60 34h24v24H72a12 12 0 0 0 0 24h12v24H60V82H36V58h24V34z' fill='%238bc53f'/%3E%3C/svg%3E">
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 100 120'%3E%3Crect width='100' height='120' fill='%23ffffff'/%3E%3Cpath d='M36 10h24v24H48a12 12 0 0 0-12 12v12H12V34h24V10z' fill='%2329a9e1'/%3E%3Cpath d='M60 34h24v24H72a12 12 0 0 0 0 24h12v24H60V82H36V58h24V34z' fill='%238bc53f'/%3E%3C/svg%3E">
-
+        
   
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
@@ -1345,31 +1342,76 @@
 
   pasangKolomKtp();
   setInterval(pasangKolomKtp, 800);
-/* === SAMAKAN LOGO LOGIN & DASHBOARD DENGAN IKON BIRU-HIJAU TENJO === */
-(function samakanLogoTenjo() {
-  const svgLogo = `<svg xmlns="http://w3.org" viewBox="0 0 100 120" style="height:64px;width:auto;display:inline-block;">
-    <path d="M36 10h24v24H48a12 12 0 0 0-12 12v12H12V34h24V10z" fill="#29a9e1"/>
-    <path d="M60 34h24v24H72a12 12 0 0 0 0 24h12v24H60V82H36V58h24V34z" fill="#8bc53f"/>
-  </svg>`;
+/* === SAMAKAN LOGO LOGIN, DASHBOARD, & IKON TAB DENGAN LOGO BIRU-HIJAU TENJO === */
+(function samakanLogoTenjoCanvas() {
+  const c = document.createElement('canvas');
+  c.width = 120;
+  c.height = 120;
+  const ctx = c.getContext('2d');
 
+  // Kotak biru kiri-atas
+  ctx.fillStyle = '#29a9e1';
+  ctx.fillRect(42, 12, 26, 26);
+  ctx.fillRect(16, 38, 26, 26);
+  ctx.beginPath();
+  ctx.moveTo(42, 38);
+  ctx.lineTo(54, 38);
+  ctx.quadraticCurveTo(42, 38, 42, 50);
+  ctx.closePath();
+  ctx.fill();
+
+  // Kotak hijau kanan-bawah
+  ctx.fillStyle = '#8bc53f';
+  ctx.fillRect(68, 38, 26, 26);
+  ctx.fillRect(42, 64, 26, 26);
+  ctx.fillRect(68, 90, 26, 26);
+  ctx.beginPath();
+  ctx.moveTo(68, 64);
+  ctx.lineTo(80, 64);
+  ctx.quadraticCurveTo(68, 64, 68, 76);
+  ctx.quadraticCurveTo(68, 90, 80, 90);
+  ctx.lineTo(68, 90);
+  ctx.closePath();
+  ctx.fill();
+
+  const logoDataUrl = c.toDataURL('image/png');
+
+  // Otomatis pasang ikon tab browser & layar utama HP
+  let fav = document.querySelector('link[rel="icon"]');
+  if (!fav) {
+    fav = document.createElement('link');
+    fav.rel = 'icon';
+    document.head.appendChild(fav);
+  }
+  fav.type = 'image/png';
+  fav.href = logoDataUrl;
+
+  let apple = document.querySelector('link[rel="apple-touch-icon"]');
+  if (!apple) {
+    apple = document.createElement('link');
+    apple.rel = 'apple-touch-icon';
+    document.head.appendChild(apple);
+  }
+  apple.href = logoDataUrl;
+
+  // Terapkan ke halaman login & header dashboard
   function terapkanLogo() {
     const loginWrap = document.querySelector('.login-logo-wrap');
-    if (loginWrap && !loginWrap.dataset.logoReplaced) {
-      loginWrap.innerHTML = svgLogo;
-      loginWrap.dataset.logoReplaced = '1';
+    if (loginWrap && !loginWrap.dataset.canvasLogo) {
+      loginWrap.innerHTML = `<img src="${logoDataUrl}" alt="TENJO" style="height:68px;width:auto;display:inline-block;">`;
+      loginWrap.dataset.canvasLogo = '1';
     }
 
     document.querySelectorAll('.topbar-logo, header .brand, .header-logo').forEach(box => {
-      if (!box.dataset.logoReplaced) {
-        box.innerHTML = svgLogo.replace('height:64px', 'height:38px');
-        box.dataset.logoReplaced = '1';
+      if (!box.dataset.canvasLogo) {
+        box.innerHTML = `<img src="${logoDataUrl}" alt="TENJO" style="height:38px;width:auto;display:inline-block;">`;
+        box.dataset.canvasLogo = '1';
       }
     });
   }
+
   terapkanLogo();
   setInterval(terapkanLogo, 500);
-})();
-
 })();
 
   </script>
