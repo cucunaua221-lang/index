@@ -337,7 +337,7 @@
     <div id="sectionTeknisi" class="card" style="display:none;">
       <div class="card-header">
         <h2>Registrasi & Manajemen Akun Teknisi</h2>
-        <span style="font-size:12.5px;color:#6b7280;">Akun tersimpan aman di Cloud Firebase (Anti-Overwrite)</span>
+        <span style="font-size:12.5px;color:#6b7280;">Akun tersimpan aman di Cloud Firebase</span>
       </div>
       <div class="card-body">
         <form id="registerTechForm">
@@ -397,7 +397,6 @@
   let tickets = JSON.parse(localStorage.getItem(STORAGE_TICKETS)) || [];
   let currentUser = null;
   let currentKtpBase64 = '';
-  let cloudLoaded = false;
 
   function isAdmin() {
     return currentUser && currentUser.role === 'admin';
@@ -409,44 +408,30 @@
     badge.textContent = text;
   }
 
-  // Ambil & gabungkan seluruh node database agar user lama tidak pernah hilang atau tertimpa
+  // Ambil sumber kebenaran tunggal dari tenjolinkData agar user yang sudah dihapus tidak muncul kembali
   async function syncFromFirebase(notify = false) {
     try {
-      const res = await fetch(`${FIREBASE_URL}/.json`);
+      const res = await fetch(`${FIREBASE_URL}/tenjolinkData.json`);
       if (!res.ok) throw new Error('HTTP ' + res.status);
-      const rootData = await res.json();
+      const data = await res.json();
 
-      let mergedUsersMap = new Map();
-      defaultUsers.forEach(u => mergedUsersMap.set(u.username.toLowerCase(), u));
-      users.forEach(u => mergedUsersMap.set(u.username.toLowerCase(), u));
-
-      let mergedTicketsMap = new Map();
-      tickets.forEach(t => mergedTicketsMap.set(t.woNumber, t));
-
-      if (rootData && typeof rootData === 'object') {
-        const candidates = [rootData.tenjolinkData, rootData.tenjolink_data, rootData];
-        candidates.forEach(node => {
-          if (node && typeof node === 'object') {
-            if (Array.isArray(node.users)) {
-              node.users.forEach(u => {
-                if (u && u.username) mergedUsersMap.set(u.username.toLowerCase(), u);
-              });
-            }
-            if (Array.isArray(node.tickets)) {
-              node.tickets.forEach(t => {
-                if (t && t.woNumber) mergedTicketsMap.set(t.woNumber, t);
-              });
-            }
-          }
-        });
+      if (data && typeof data === 'object') {
+        if (Array.isArray(data.users) && data.users.length > 0) {
+          users = data.users;
+        }
+        if (Array.isArray(data.tickets)) {
+          tickets = data.tickets;
+        }
+      } else {
+        await pushToFirebase();
       }
 
-      users = Array.from(mergedUsersMap.values());
-      tickets = Array.from(mergedTicketsMap.values());
+      if (!users.some(u => u.username.toLowerCase() === 'admin')) {
+        users.unshift(defaultUsers[0]);
+      }
+
       localStorage.setItem(STORAGE_USERS, JSON.stringify(users));
       localStorage.setItem(STORAGE_TICKETS, JSON.stringify(tickets));
-
-      cloudLoaded = true;
       setCloudBadge(true, '● Cloud Firebase Aktif');
 
       if (currentUser) {
@@ -455,7 +440,7 @@
         renderTicketTable();
         renderHistoryTable();
       }
-      if (notify) showToast('Data tersinkron aman dengan Cloud Firebase!');
+      if (notify) showToast('Data tersinkron dengan Cloud Firebase!');
     } catch (err) {
       setCloudBadge(false, '● Gagal Terhubung ke Firebase');
       if (notify) showToast('Gagal terhubung ke Firebase.');
@@ -632,17 +617,20 @@
     renderUserTable();
     renderTechCheckboxes(getSelectedTechUsernames());
     e.target.reset();
-    showToast(`Akun "${nama}" tersimpan permanen ke Cloud!`);
+    showToast(`Akun "${nama}" tersimpan ke Cloud!`);
   });
 
   async function deleteUser(username) {
-    if (!isAdmin() || username === 'admin') return;
-    if (!confirm(`Hapus akun teknisi @${username}?`)) return;
-    users = users.filter(u => u.username !== username);
+    if (!isAdmin() || username.toLowerCase() === 'admin') return;
+    users = users.filter(u => u.username.toLowerCase() !== username.toLowerCase());
     await pushToFirebase();
+    // Bersihkan juga sisa referensi di root jika masih ada dari versi lama
+    try {
+      await fetch(`${FIREBASE_URL}/users.json`, { method: 'DELETE' });
+    } catch (e) {}
     renderUserTable();
     renderTechCheckboxes(getSelectedTechUsernames());
-    showToast('Akun teknisi dihapus.');
+    showToast(`Akun @${username} berhasil dihapus permanen!`);
   }
 
   function renderUserTable() {
@@ -656,7 +644,7 @@
         <td><code>${u.password}</code></td>
         <td>${u.area}</td>
         <td>${u.role.toUpperCase()}</td>
-        <td>${u.username !== 'admin' ? `<button class="btn-sm btn-danger" onclick="deleteUser('${u.username}')">Hapus</button>` : '<span style="color:#9ca3af;font-size:12px;">Utama</span>'}</td>
+        <td>${u.username.toLowerCase() !== 'admin' ? `<button type="button" class="btn-sm btn-danger" onclick="deleteUser('${u.username}')">Hapus</button>` : '<span style="color:#9ca3af;font-size:12px;">Utama</span>'}</td>
       `;
       tbody.appendChild(tr);
     });
@@ -786,7 +774,6 @@
 
   async function deleteTicketByNumber(woNum) {
     if (!isAdmin()) return;
-    if (!confirm(`Hapus Working Order ${woNum}?`)) return;
     tickets = tickets.filter(t => t.woNumber !== woNum);
     await pushToFirebase();
     renderTicketTable();
@@ -795,7 +782,7 @@
       if (tickets.length > 0) loadTicket(tickets[0].woNumber);
       else generateNewWO('PSB');
     }
-    showToast(`WO ${woNum} dihapus.`);
+    showToast(`WO ${woNum} berhasil dihapus.`);
   }
 
   function deleteCurrentTicket() {
@@ -832,8 +819,8 @@
         <td><span class="status-badge ${t.status === 'Selesai' ? 'st-done' : 'st-open'}">${t.status}</span></td>
         <td>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="btn-sm" onclick="loadTicket('${t.woNumber}')">${isAdmin() ? 'Edit' : 'Buka'}</button>
-            ${isAdmin() ? `<button class="btn-sm btn-danger" onclick="deleteTicketByNumber('${t.woNumber}')">Hapus</button>` : ''}
+            <button type="button" class="btn-sm" onclick="loadTicket('${t.woNumber}')">${isAdmin() ? 'Edit' : 'Buka'}</button>
+            ${isAdmin() ? `<button type="button" class="btn-sm btn-danger" onclick="deleteTicketByNumber('${t.woNumber}')">Hapus</button>` : ''}
           </div>
         </td>
       `;
@@ -868,7 +855,7 @@
         <td>${redamanText}<span style="font-size:12px;color:#374151;">${catatanText}</span></td>
         <td>${pillsHtml}</td>
         <td><strong>${t.completedBy || 'Teknisi'}</strong><br><span style="font-size:11.5px;color:#15803d;">${t.completedAt || t.selesaiWo}</span></td>
-        <td><button class="btn-sm" onclick="loadTicket('${t.woNumber}')">Detail</button></td>
+        <td><button type="button" class="btn-sm" onclick="loadTicket('${t.woNumber}')">Detail</button></td>
       `;
       tbody.appendChild(tr);
     });
