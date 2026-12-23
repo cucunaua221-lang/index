@@ -95,6 +95,10 @@
   .btn-primary:hover {
     background-color: #111827;
   }
+  .btn-primary:disabled {
+    background-color: #9ca3af;
+    cursor: not-allowed;
+  }
   .error-box {
     display: none;
     background: #fee2e2;
@@ -139,6 +143,25 @@
   }
   .role-admin { background: #dbeafe; color: #1d4ed8; }
   .role-tech { background: #dcfce7; color: #15803d; }
+  .cloud-status {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: #f3f4f6;
+    color: #4b5563;
+  }
+  .cloud-online {
+    background: #ecfdf5;
+    color: #047857;
+    border: 1px solid #a7f3d0;
+  }
+  .cloud-local {
+    background: #fffbeb;
+    color: #b45309;
+    border: 1px solid #fde68a;
+  }
+
   .nav-tabs {
     display: flex;
     gap: 8px;
@@ -416,22 +439,18 @@
     margin-bottom: 14px;
   }
 
-  .sync-box {
-    background: #f8fafc;
-    border: 1px solid #cbd5e1;
-    border-radius: 6px;
-    padding: 14px;
-    margin-top: 14px;
+  .firebase-setup-box {
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-bottom: 20px;
   }
-  .sync-box textarea {
-    width: 100%;
-    height: 85px;
-    margin-top: 8px;
-    padding: 8px;
-    font-family: monospace;
-    font-size: 12px;
-    border: 1px solid #cbd5e1;
-    border-radius: 4px;
+  .firebase-setup-box h3 {
+    font-size: 14px;
+    font-weight: 700;
+    color: #065f46;
+    margin-bottom: 4px;
   }
 
   .toast {
@@ -493,7 +512,7 @@
         <input type="checkbox" id="remember" checked>
         <label for="remember">Ingat sesi di perangkat ini</label>
       </div>
-      <button type="submit" class="btn-primary">Log in</button>
+      <button type="submit" id="btnLoginSubmit" class="btn-primary">Log in</button>
     </form>
   </div>
 
@@ -504,13 +523,15 @@
         <strong>TENJO.LINK</strong>
         <span id="currentUserName" style="font-size:13.5px;color:#374151;"></span>
         <span id="currentUserRole" class="role-pill"></span>
+        <span id="cloudStatusBadge" class="cloud-status cloud-online">● Cloud Firebase Aktif</span>
       </div>
 
       <div class="nav-tabs">
         <button type="button" class="tab-btn active" id="tabBtnWO" onclick="switchTab('wo')">Detail Working Order</button>
         <button type="button" class="tab-btn" id="tabBtnTickets" onclick="switchTab('tickets')">Daftar Tiket (<span id="ticketCount">0</span>)</button>
         <button type="button" class="tab-btn" id="tabBtnHistory" onclick="switchTab('history')">Histori Penyelesaian (<span id="historyCount">0</span>)</button>
-        <button type="button" class="tab-btn" id="tabBtnTeknisi" onclick="switchTab('teknisi')" style="display:none;">Registrasi & Akun Teknisi</button>
+        <button type="button" class="tab-btn" id="tabBtnTeknisi" onclick="switchTab('teknisi')" style="display:none;">Registrasi & Cloud Sync</button>
+        <button type="button" class="btn-sm" onclick="refreshFromCloud(true)" title="Muat ulang data terbaru">↻ Refresh</button>
         <button type="button" class="btn-logout" onclick="logout()">Keluar</button>
       </div>
     </div>
@@ -534,7 +555,7 @@
 
       <div class="card-body">
         <div id="techReadonlyBanner" class="readonly-banner no-print">
-          Mode Petugas Lapangan: Anda dapat mengisi <strong>Hasil Pengukuran Redaman</strong> & <strong>Catatan Teknis</strong> sebelum menekan tombol <strong>✓ Tandai WO Selesai</strong>. Pembuatan dan penghapusan WO hanya dilakukan oleh Admin.
+          Mode Petugas Lapangan: Anda dapat mengisi <strong>Hasil Pengukuran Redaman</strong> & <strong>Catatan Teknis</strong> sebelum menekan tombol <strong>✓ Tandai WO Selesai</strong>.
         </div>
 
         <div class="wo-top-meta">
@@ -697,10 +718,18 @@
     <!-- TAB 4: REGISTRASI & AKUN TEKNISI (KHUSUS ADMIN) -->
     <div id="sectionTeknisi" class="card" style="display:none;">
       <div class="card-header">
-        <h2>Registrasi & Manajemen Akun Teknisi</h2>
-        <span style="font-size:12.5px;color:#6b7280;">Hanya Admin yang dapat mendaftarkan username & password petugas baru</span>
+        <h2>Registrasi Akun Teknisi & Cloud Database</h2>
+        <span style="font-size:12.5px;color:#6b7280;">Semua akun & tiket otomatis tersinkron ke seluruh HP teknisi</span>
       </div>
       <div class="card-body">
+        <div class="firebase-setup-box">
+          <h3>✓ Terhubung ke Firebase Realtime Database</h3>
+          <p style="font-size:12.5px;color:#047857;">
+            Server Cloud aktif di: <code>https://tenjo-link-default-rtdb.asia-southeast1.firebasedatabase.app</code><br>
+            Setiap teknisi baru yang Anda daftarkan atau WO yang Anda simpan langsung masuk ke database online dan bisa langsung diakses dari HP mana pun.
+          </p>
+        </div>
+
         <form id="registerTechForm">
           <div class="reg-grid">
             <div class="form-group">
@@ -738,19 +767,6 @@
             <tbody id="userTableBody"></tbody>
           </table>
         </div>
-
-        <div class="sync-box">
-          <strong>Bagikan / Sinkronkan Akun & Tag Tiket ke HP Teknisi:</strong>
-          <p style="font-size:12.5px;color:#4b5563;margin-top:4px;">
-            Setelah mendaftarkan teknisi baru atau membuat WO dengan tag petugas, klik <strong>Salin Link Login HP Teknisi (WA)</strong> lalu kirimkan tautan tersebut lewat WhatsApp agar data langsung masuk ke browser HP mereka.
-          </p>
-          <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn-sm btn-green" onclick="copyShareLink()">Salin Link Login HP Teknisi (WA)</button>
-            <button type="button" class="btn-sm" onclick="exportDataCode()">Ekspor Kode Backup</button>
-            <button type="button" class="btn-sm" onclick="importDataCode()">Impor Kode Data</button>
-          </div>
-          <textarea id="syncCodeArea" placeholder="Kode data sinkronisasi akan muncul di sini saat Anda klik Ekspor/Impor..."></textarea>
-        </div>
       </div>
     </div>
   </div>
@@ -758,9 +774,13 @@
   <div id="toast" class="toast">Berhasil!</div>
 
 <script>
-  const STORAGE_USERS = 'tenjolink_users_v2';
-  const STORAGE_TICKETS = 'tenjolink_tickets_v2';
-  const STORAGE_SESSION = 'tenjolink_session_v2';
+  const DEFAULT_FIREBASE_URL = "https://tenjo-link-default-rtdb.asia-southeast1.firebasedatabase.app";
+
+  const STORAGE_USERS = 'tenjolink_users_rtdb';
+  const STORAGE_TICKETS = 'tenjolink_tickets_rtdb';
+  const STORAGE_SESSION = 'tenjolink_session_rtdb';
+
+  const firebaseUrl = DEFAULT_FIREBASE_URL.replace(/\/+$/, "");
 
   const defaultUsers = [
     { id: 'u1', nama: 'Administrator NOC', username: 'admin', password: 'admin123', area: 'Pusat', role: 'admin' },
@@ -799,39 +819,91 @@
     return currentUser && currentUser.role === 'admin';
   }
 
-  function checkUrlSync() {
-    const hash = window.location.hash;
-    if (hash && hash.startsWith('#sync=')) {
-      try {
-        const encoded = hash.replace('#sync=', '');
-        const jsonStr = decodeURIComponent(escape(atob(encoded)));
-        const payload = JSON.parse(jsonStr);
-        if (payload.users && Array.isArray(payload.users)) {
-          users = payload.users;
-          localStorage.setItem(STORAGE_USERS, JSON.stringify(users));
-        }
-        if (payload.tickets && Array.isArray(payload.tickets)) {
-          tickets = payload.tickets;
-          localStorage.setItem(STORAGE_TICKETS, JSON.stringify(tickets));
-        }
-        history.replaceState(null, null, ' ');
-        showToast('Data akun teknisi & tiket TENJO.LINK berhasil dimuat!');
-      } catch (e) {
-        console.error('Gagal membaca data sync', e);
-      }
+  function updateCloudBadge(isOnline, customText) {
+    const badge = document.getElementById('cloudStatusBadge');
+    if (!badge) return;
+    if (isOnline) {
+      badge.textContent = customText || '● Cloud Firebase Aktif';
+      badge.className = 'cloud-status cloud-online';
+    } else {
+      badge.textContent = customText || '● Gagal Terhubung ke Cloud';
+      badge.className = 'cloud-status cloud-local';
     }
   }
 
-  function saveStorage() {
-    localStorage.setItem(STORAGE_USERS, JSON.stringify(users));
-    localStorage.setItem(STORAGE_TICKETS, JSON.stringify(tickets));
+  async function pullFromFirebase() {
+    try {
+      const res = await fetch(`${firebaseUrl}/tenjolink_data.json?t=${Date.now()}`);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (data) {
+        if (Array.isArray(data.users) && data.users.length > 0) {
+          users = data.users;
+          localStorage.setItem(STORAGE_USERS, JSON.stringify(users));
+        }
+        if (Array.isArray(data.tickets)) {
+          tickets = data.tickets;
+          localStorage.setItem(STORAGE_TICKETS, JSON.stringify(tickets));
+        }
+      } else {
+        await pushToFirebase();
+      }
+      updateCloudBadge(true);
+      return true;
+    } catch (err) {
+      console.error('Gagal mengambil data Firebase:', err);
+      updateCloudBadge(false, '● Gagal Terhubung ke Firebase');
+      return false;
+    }
   }
 
-  document.getElementById('loginForm').addEventListener('submit', function(e) {
+  async function pushToFirebase() {
+    localStorage.setItem(STORAGE_USERS, JSON.stringify(users));
+    localStorage.setItem(STORAGE_TICKETS, JSON.stringify(tickets));
+    try {
+      const res = await fetch(`${firebaseUrl}/tenjolink_data.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ users, tickets, updatedAt: new Date().toISOString() })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      updateCloudBadge(true);
+      return true;
+    } catch (err) {
+      console.error('Gagal menyimpan ke Firebase:', err);
+      updateCloudBadge(false, '● Gagal Simpan ke Cloud');
+      showToast('Gagal menyimpan ke Firebase. Pastikan Rules dalam Test Mode!');
+      return false;
+    }
+  }
+
+  async function refreshFromCloud(notify = false) {
+    const ok = await pullFromFirebase();
+    if (currentUser) {
+      renderUserTable();
+      renderTechCheckboxes(getSelectedTechUsernames());
+      renderTicketTable();
+      renderHistoryTable();
+    }
+    if (notify) {
+      showToast(ok ? 'Data terbaru berhasil dimuat dari Cloud!' : 'Gagal terhubung ke server Cloud.');
+    }
+  }
+
+  document.getElementById('loginForm').addEventListener('submit', async function(e) {
     e.preventDefault();
+    const btn = document.getElementById('btnLoginSubmit');
+    btn.disabled = true;
+    btn.textContent = 'Memeriksa akun...';
+
+    await pullFromFirebase();
+
     const u = document.getElementById('loginUser').value.trim().toLowerCase();
     const p = document.getElementById('loginPass').value.trim();
     const found = users.find(acc => acc.username.toLowerCase() === u && acc.password === p);
+
+    btn.disabled = false;
+    btn.textContent = 'Log in';
 
     if (!found) {
       document.getElementById('loginError').style.display = 'block';
@@ -930,7 +1002,7 @@
     document.getElementById('tabBtnTeknisi').classList.toggle('active', tab === 'teknisi');
   }
 
-  document.getElementById('registerTechForm').addEventListener('submit', function(e) {
+  document.getElementById('registerTechForm').addEventListener('submit', async function(e) {
     e.preventDefault();
     if (!isAdmin()) return;
 
@@ -945,21 +1017,21 @@
     }
 
     users.push({ id: 'u' + Date.now(), nama, username, password, area, role: 'teknisi' });
-    saveStorage();
+    await pushToFirebase();
     renderUserTable();
     renderTechCheckboxes(getSelectedTechUsernames());
     e.target.reset();
-    showToast(`Akun teknisi "${nama}" berhasil didaftarkan!`);
+    showToast(`Akun "${nama}" berhasil disimpan ke Cloud!`);
   });
 
-  function deleteUser(username) {
+  async function deleteUser(username) {
     if (!isAdmin() || username === 'admin') return;
     if (!confirm(`Hapus akun teknisi @${username}?`)) return;
     users = users.filter(u => u.username !== username);
-    saveStorage();
+    await pushToFirebase();
     renderUserTable();
     renderTechCheckboxes(getSelectedTechUsernames());
-    showToast('Akun teknisi dihapus.');
+    showToast('Akun teknisi dihapus dari Cloud.');
   }
 
   function renderUserTable() {
@@ -1052,7 +1124,7 @@
     generateNewWO();
   }
 
-  function saveTicket() {
+  async function saveTicket() {
     if (!isAdmin()) return;
     const assignedList = getSelectedTechUsernames();
     if (assignedList.length === 0) {
@@ -1091,26 +1163,26 @@
     if (idx >= 0) tickets[idx] = data;
     else tickets.unshift(data);
 
-    saveStorage();
+    await pushToFirebase();
     renderTicketTable();
     renderHistoryTable();
     renderReadonlyTechPills(assignedList);
     document.getElementById('woStatusIndicator').innerHTML = `<span class="status-badge ${data.status === 'Selesai' ? 'st-done' : 'st-open'}">${data.status}</span>`;
-    showToast(`WO ${data.woNumber} tersimpan!`);
+    showToast(`WO ${data.woNumber} tersimpan ke Cloud!`);
   }
 
-  function deleteTicketByNumber(woNum) {
+  async function deleteTicketByNumber(woNum) {
     if (!isAdmin()) return;
     if (!confirm(`Yakin ingin menghapus Working Order ${woNum}?`)) return;
     tickets = tickets.filter(t => t.woNumber !== woNum);
-    saveStorage();
+    await pushToFirebase();
     renderTicketTable();
     renderHistoryTable();
     if (document.getElementById('woNumber').value.trim() === woNum) {
       if (tickets.length > 0) loadTicket(tickets[0].woNumber);
       else resetForm();
     }
-    showToast(`WO ${woNum} berhasil dihapus.`);
+    showToast(`WO ${woNum} berhasil dihapus dari Cloud.`);
   }
 
   function deleteCurrentTicket() {
@@ -1215,7 +1287,7 @@
     switchTab('wo');
   }
 
-  function completeCurrentTicket() {
+  async function completeCurrentTicket() {
     const woNum = document.getElementById('woNumber').value.trim();
     const idx = tickets.findIndex(item => item.woNumber === woNum);
     if (idx < 0) return;
@@ -1228,11 +1300,11 @@
     tickets[idx].completedBy = `${currentUser.nama} (@${currentUser.username})`;
     tickets[idx].completedAt = formatTanggalIndo(now, true);
 
-    saveStorage();
+    await pushToFirebase();
     renderTicketTable();
     renderHistoryTable();
     loadTicket(woNum);
-    showToast(`WO ${woNum} selesai & tercatat di Histori Penyelesaian!`);
+    showToast(`WO ${woNum} selesai & tercatat di Cloud!`);
   }
 
   function copyWhatsApp() {
@@ -1259,42 +1331,6 @@
     navigator.clipboard.writeText(text).then(() => showToast('Teks WO disalin ke clipboard!'));
   }
 
-  function copyShareLink() {
-    if (!isAdmin()) return;
-    const payload = JSON.stringify({ users, tickets });
-    const encoded = btoa(unescape(encodeURIComponent(payload)));
-    const baseUrl = window.location.href.split('#')[0];
-    navigator.clipboard.writeText(`${baseUrl}#sync=${encoded}`).then(() => {
-      showToast('Link Login HP Teknisi disalin! Kirim ke WA.');
-    });
-  }
-
-  function exportDataCode() {
-    if (!isAdmin()) return;
-    const payload = JSON.stringify({ users, tickets });
-    document.getElementById('syncCodeArea').value = btoa(unescape(encodeURIComponent(payload)));
-    showToast('Kode data diekspor.');
-  }
-
-  function importDataCode() {
-    if (!isAdmin()) return;
-    const val = document.getElementById('syncCodeArea').value.trim();
-    if (!val) return;
-    try {
-      const payload = JSON.parse(decodeURIComponent(escape(atob(val))));
-      if (payload.users) users = payload.users;
-      if (payload.tickets) tickets = payload.tickets;
-      saveStorage();
-      renderUserTable();
-      renderTechCheckboxes(getSelectedTechUsernames());
-      renderTicketTable();
-      renderHistoryTable();
-      showToast('Data berhasil diimpor!');
-    } catch (e) {
-      showToast('Kode data tidak valid.');
-    }
-  }
-
   function showToast(msg) {
     const t = document.getElementById('toast');
     t.textContent = msg;
@@ -1302,15 +1338,20 @@
     setTimeout(() => t.classList.remove('show'), 2800);
   }
 
-  checkUrlSync();
-  const savedSession = localStorage.getItem(STORAGE_SESSION);
-  if (savedSession) {
-    try {
-      currentUser = JSON.parse(savedSession);
-      const latestUser = users.find(u => u.username === currentUser.username);
-      if (latestUser) { currentUser = latestUser; enterApp(); }
-    } catch (e) {}
-  }
+  (async function init() {
+    await pullFromFirebase();
+    const savedSession = localStorage.getItem(STORAGE_SESSION);
+    if (savedSession) {
+      try {
+        currentUser = JSON.parse(savedSession);
+        const latestUser = users.find(u => u.username === currentUser.username);
+        if (latestUser) {
+          currentUser = latestUser;
+          enterApp();
+        }
+      } catch (e) {}
+    }
+  })();
 </script>
 </body>
 </html>
