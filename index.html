@@ -1414,7 +1414,7 @@
     if (typeof currentUser === 'undefined' || !currentUser) return;
     const isAdmin = String(currentUser.role || '').toLowerCase() === 'admin';
 
-    const tabDiizinkan = ['daftar tugas', 'histori selesai', 'daftar pelanggan baru'];
+    const tabDiizinkan = ['daftar tugas', 'histori selesai', 'daftar pelanggan baru', 'keluar'];
 
     const semuaTab = Array.from(document.querySelectorAll('.tab-btn, .nav-tabs button, nav button'));
     semuaTab.forEach(btn => {
