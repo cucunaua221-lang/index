@@ -1340,32 +1340,20 @@
 /* === TOMBOL EDIT SETIAP AKUN & SEMBUNYIKAN KOTAK UBAH ADMIN === */
 (function initEditSemuaAkun() {
   function perbaruiTampilanTeknisi() {
-    // 1. Pastikan form pendaftaran atas & tabel tetap tampil normal
-    const secTek = document.getElementById('sectionTeknisi');
-    if (secTek) {
-      secTek.querySelectorAll('form, .card-body, table').forEach(el => {
-        if (el.id !== 'adminEditBox') el.style.display = '';
-      });
-    }
-
-    // 2. Sembunyikan HANYA kotak "Ubah Username & Password Admin Utama"
-    const adminBox = document.getElementById('adminEditBox');
-    if (adminBox) {
-      adminBox.style.display = 'none';
-    } else if (secTek) {
-      secTek.querySelectorAll('h3, h4, strong, b, div, label').forEach(el => {
-        if (el.children.length === 0 && (el.textContent || '').trim() === 'Ubah Username & Password Admin Utama') {
-          const kotak = el.parentElement;
-          if (kotak && kotak !== secTek && !kotak.querySelector('#userTableBody') && !kotak.querySelector('table')) {
-            kotak.style.display = 'none';
-          }
+    // 1. Sembunyikan HANYA kotak "Ubah Username & Password Admin Utama" lewat tombol hijau di dalamnya
+    document.querySelectorAll('button').forEach(btn => {
+      if ((btn.textContent || '').includes('Simpan Perubahan Akun Admin')) {
+        const kotakAdmin = btn.closest('div');
+        if (kotakAdmin && !kotakAdmin.querySelector('table')) {
+          kotakAdmin.style.display = 'none';
         }
-      });
-    }
+      }
+    });
 
-    // 3. Tambahkan tombol biru "Edit" di setiap baris tabel user
-    const tbody = document.getElementById('userTableBody');
-    if (!tbody || !Array.isArray(users)) return;
+    // 2. Tambahkan tombol biru "Edit" di setiap baris tabel user (baik #userTableBody maupun tabel akun lainnya)
+    if (!Array.isArray(users)) return;
+    const tbody = document.getElementById('userTableBody') || Array.from(document.querySelectorAll('tbody')).find(tb => tb.textContent.includes('Administrator') || tb.textContent.includes('Teknisi') || tb.textContent.includes('Marketing'));
+    if (!tbody) return;
 
     Array.from(tbody.querySelectorAll('tr')).forEach((tr, i) => {
       const u = users[i];
@@ -1417,8 +1405,9 @@
   }
 
   perbaruiTampilanTeknisi();
-  setInterval(perbaruiTampilanTeknisi, 500);
+  setInterval(perbaruiTampilanTeknisi, 400);
 })();
+
 
 
 
