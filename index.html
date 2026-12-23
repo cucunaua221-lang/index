@@ -1337,6 +1337,144 @@
   pasangKolomKtp();
   setInterval(pasangKolomKtp, 800);
 })();
+/* === TOMBOL EDIT PADA SETIAP AKUN & SEMBUNYIKAN KOTAK EDIT ADMIN TERPISAH === */
+(function initEditSemuaAkun() {
+  // 1. Sembunyikan kotak "Ubah Username & Password Admin Utama" yang terpisah
+  function sembunyikanKotakAdmin() {
+    document.querySelectorAll('div, section, form').forEach(el => {
+      if (el.id === 'adminEditBox') {
+        el.style.display = 'none';
+      } else if (el.children.length > 0 && el.children.length <= 6 && el.textContent.includes('Ubah Username & Password Admin Utama')) {
+        el.style.display = 'none';
+      }
+    });
+  }
+
+  // 2. Buat jendela popup Edit Akun yang rapi
+  if (!document.getElementById('modalEditAkun')) {
+    const modal = document.createElement('div');
+    modal.id = 'modalEditAkun';
+    modal.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(15,23,42,0.55);z-index:9999;align-items:center;justify-content:center;padding:16px;';
+    modal.innerHTML = `
+      <div style="background:#ffffff;border-radius:12px;max-width:420px;width:100%;padding:20px;box-shadow:0 10px 25px rgba(0,0,0,0.2);">
+        <h3 style="margin:0 0 14px 0;font-size:16px;color:#0f172a;">Edit Data Akun</h3>
+        <input type="hidden" id="editAkunIndex">
+        <div style="margin-bottom:10px;">
+          <label style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">Nama Lengkap</label>
+          <input type="text" id="editAkunNama" class="field-input" style="width:100%;">
+        </div>
+        <div style="margin-bottom:10px;">
+          <label style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">Username Login</label>
+          <input type="text" id="editAkunUser" class="field-input" style="width:100%;">
+        </div>
+        <div style="margin-bottom:10px;">
+          <label style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">Password</label>
+          <input type="text" id="editAkunPass" class="field-input" style="width:100%;">
+        </div>
+        <div style="margin-bottom:10px;">
+          <label style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">Area Tugas</label>
+          <input type="text" id="editAkunArea" class="field-input" style="width:100%;">
+        </div>
+        <div style="margin-bottom:16px;" id="editAkunRoleWrap">
+          <label style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">Jabatan / Role</label>
+          <select id="editAkunRole" class="field-select" style="width:100%;">
+            <option value="teknisi">Teknisi Lapangan</option>
+            <option value="marketing">Marketing</option>
+          </select>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;">
+          <button type="button" id="btnBatalEditAkun" class="btn-sm" style="background:#e2e8f0;color:#1e293b;">Batal</button>
+          <button type="button" id="btnSimpanEditAkun" class="btn-sm btn-green">✓ Simpan Perubahan</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    document.getElementById('btnBatalEditAkun').onclick = () => {
+      modal.style.display = 'none';
+    };
+
+    document.getElementById('btnSimpanEditAkun').onclick = async function () {
+      const idx = parseInt(document.getElementById('editAkunIndex').value, 10);
+      if (isNaN(idx) || !Array.isArray(users) || !users[idx]) return;
+
+      const nama = document.getElementById('editAkunNama').value.trim();
+      const username = document.getElementById('editAkunUser').value.trim();
+      const password = document.getElementById('editAkunPass').value.trim();
+      const area = document.getElementById('editAkunArea').value.trim();
+      const isAdmin = String(users[idx].role || '').toLowerCase() === 'admin';
+      const role = isAdmin ? 'admin' : document.getElementById('editAkunRole').value;
+
+      if (!nama || !username || !password) {
+        if (typeof showToast === 'function') showToast('Nama, Username, dan Password wajib diisi!');
+        return;
+      }
+
+      users[idx].nama = nama;
+      users[idx].username = username;
+      users[idx].password = password;
+      users[idx].area = area || '-';
+      users[idx].role = role;
+
+      if (typeof pushToFirebase === 'function') await pushToFirebase();
+      if (typeof renderUserTable === 'function') renderUserTable();
+      modal.style.display = 'none';
+      if (typeof showToast === 'function') showToast(`Data akun ${nama} berhasil diperbarui!`);
+    };
+  }
+
+  window.bukaModalEditAkun = function (idx) {
+    if (!Array.isArray(users) || !users[idx]) return;
+    const u = users[idx];
+    const isAdmin = String(u.role || '').toLowerCase() === 'admin';
+    document.getElementById('editAkunIndex').value = idx;
+    document.getElementById('editAkunNama').value = u.nama || '';
+    document.getElementById('editAkunUser').value = u.username || '';
+    document.getElementById('editAkunPass').value = u.password || '';
+    document.getElementById('editAkunArea').value = u.area || '';
+    document.getElementById('editAkunRoleWrap').style.display = isAdmin ? 'none' : 'block';
+    if (!isAdmin) {
+      document.getElementById('editAkunRole').value = String(u.role || 'teknisi').toLowerCase();
+    }
+    document.getElementById('modalEditAkun').style.display = 'flex';
+  };
+
+  // 3. Tambahkan tombol "Edit" di kolom Aksi setiap baris akun
+  function pasangTombolEditTabel() {
+    sembunyikanKotakAdmin();
+    const tbody = document.getElementById('userTableBody');
+    if (!tbody || !Array.isArray(users)) return;
+
+    Array.from(tbody.querySelectorAll('tr')).forEach((tr, i) => {
+      const u = users[i];
+      if (!u) return;
+      const lastTd = tr.lastElementChild;
+      if (!lastTd || lastTd.querySelector('.btn-edit-akun')) return;
+
+      const isAdmin = String(u.role || '').toLowerCase() === 'admin';
+      const btnEdit = document.createElement('button');
+      btnEdit.type = 'button';
+      btnEdit.className = 'btn-sm btn-edit-akun';
+      btnEdit.textContent = 'Edit';
+      btnEdit.style.cssText = 'background:#2563eb;color:#ffffff;margin-right:6px;padding:5px 10px;border-radius:6px;border:none;cursor:pointer;font-size:12px;font-weight:600;';
+      btnEdit.onclick = () => window.bukaModalEditAkun(i);
+
+      if (isAdmin) {
+        lastTd.innerHTML = '';
+        lastTd.appendChild(btnEdit);
+        const badge = document.createElement('span');
+        badge.style.cssText = 'font-size:12px;font-weight:700;color:#2563eb;';
+        badge.textContent = 'Utama';
+        lastTd.appendChild(badge);
+      } else {
+        lastTd.insertBefore(btnEdit, lastTd.firstChild);
+      }
+    });
+  }
+
+  pasangTombolEditTabel();
+  setInterval(pasangTombolEditTabel, 500);
+})();
 
 
   </script>
