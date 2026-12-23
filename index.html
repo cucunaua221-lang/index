@@ -1387,14 +1387,14 @@
   apple.href = logoDataUrl;
 
       function terapkanLogo() {
-    // 1. Jika kotak logo lama berupa teks "INTERNET SERVICE PROVIDER", ganti wadah kotaknya
+    // 1. Ganti kotak teks/HTML jika logo lama dibuat dari tulisan "tenjo INTERNET SERVICE PROVIDER"
     document.querySelectorAll('div, span, p, a, h1, h2').forEach(el => {
       if (el.dataset.tenjoReplaced) return;
       const txt = (el.textContent || '').trim().toUpperCase();
-      if (txt === 'INTERNET SERVICE PROVIDER' || (txt.includes('TENJO') && txt.includes('INTERNET SERVICE PROVIDER') && el.children.length <= 2)) {
+      if (txt === 'INTERNET SERVICE PROVIDER' || (txt.includes('TENJO') && txt.includes('INTERNET SERVICE PROVIDER') && el.children.length <= 3)) {
         const box = txt === 'INTERNET SERVICE PROVIDER' ? el.parentElement : el;
         if (box && !box.dataset.tenjoReplaced) {
-          box.innerHTML = `<img src="${logoDataUrl}" alt="TENJO" style="height:82px;width:auto;display:block;margin:0 auto;">`;
+          box.innerHTML = `<img src="${logoDataUrl}" alt="TENJO" style="height:88px;width:auto;display:block;margin:0 auto;">`;
           box.style.background = 'transparent';
           box.style.boxShadow = 'none';
           box.style.border = 'none';
@@ -1404,31 +1404,36 @@
       }
     });
 
-    // 2. Jika kotak logo lama berupa file gambar <img> di atas form Username
+    // 2. Ganti langsung setiap gambar <img> atau <svg> di atas kotak input Username
     const userInput = document.querySelector('input[type="text"], input[placeholder*="Username" i]');
-    const loginCard = userInput ? userInput.closest('form, div[class*="login" i], div[class*="card" i], div') : null;
-    if (loginCard) {
-      loginCard.querySelectorAll('img').forEach(img => {
-        if (img.src !== logoDataUrl && !img.dataset.tenjoReplaced) {
-          img.src = logoDataUrl;
-          img.style.height = '82px';
-          img.style.width = 'auto';
-          img.style.objectFit = 'contain';
-          img.style.borderRadius = '0';
-          img.dataset.tenjoReplaced = '1';
+    if (userInput) {
+      const inputTop = userInput.getBoundingClientRect().top;
+      document.querySelectorAll('img, svg').forEach(el => {
+        if (el.dataset.tenjoReplaced) return;
+        const rect = el.getBoundingClientRect();
+        if (rect.height > 15 && rect.top < inputTop && rect.top >= 0) {
+          if (el.tagName === 'IMG') {
+            el.src = logoDataUrl;
+            el.style.height = '88px';
+            el.style.width = 'auto';
+            el.style.objectFit = 'contain';
+            el.style.borderRadius = '0';
+            el.style.background = 'transparent';
+          } else {
+            const img = document.createElement('img');
+            img.src = logoDataUrl;
+            img.alt = 'TENJO';
+            img.style.cssText = 'height:88px;width:auto;display:block;margin:0 auto;';
+            el.replaceWith(img);
+          }
+          el.dataset.tenjoReplaced = '1';
         }
       });
     }
   }
 
   terapkanLogo();
-  setInterval(terapkanLogo, 300);
-})();
-
-  }
-
-  terapkanLogo();
-  setInterval(terapkanLogo, 400);
+  setInterval(terapkanLogo, 250);
 })();
 
 
