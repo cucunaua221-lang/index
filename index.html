@@ -1386,18 +1386,33 @@
   if (!apple) { apple = document.createElement('link'); apple.rel = 'apple-touch-icon'; document.head.appendChild(apple); }
   apple.href = logoDataUrl;
 
-  function terapkanLogo() {
-    // Ganti semua gambar logo bawaan (base64 / logo lama) di halaman login maupun header
-    document.querySelectorAll('img').forEach(img => {
-      if (img.dataset.tenjoReplaced) return;
-      const isLoginOrHeader = img.closest('#loginScreen, .login-box, .login-card, header, .topbar, .navbar') || (img.src && img.src.startsWith('data:image/png;base64,') && img.id !== 'ktpPreviewImg');
-      if (isLoginOrHeader && !img.closest('#ktpPreviewBox, .ktp-box')) {
-        img.src = logoDataUrl;
-        img.style.height = img.closest('header, .topbar, .navbar') ? '38px' : '72px';
-        img.style.width = 'auto';
-        img.style.objectFit = 'contain';
-        img.dataset.tenjoReplaced = '1';
+    function terapkanLogo() {
+    // 1. Cari tulisan "Portal Working Order" di halaman login dan ganti elemen logo tepat di atasnya
+    document.querySelectorAll('p, div, span, h1, h2, h3').forEach(el => {
+      if (el.children.length === 0 && el.textContent.includes('Portal Working Order')) {
+        const logoBox = el.previousElementSibling;
+        if (logoBox && !logoBox.dataset.tenjoReplaced) {
+          logoBox.innerHTML = `<img src="${logoDataUrl}" alt="TENJO" style="height:78px;width:auto;display:inline-block;margin:0 auto;">`;
+          logoBox.style.background = 'transparent';
+          logoBox.style.boxShadow = 'none';
+          logoBox.style.padding = '0';
+          logoBox.dataset.tenjoReplaced = '1';
+        }
       }
+    });
+
+    // 2. Ganti logo di bagian atas dashboard setelah login
+    document.querySelectorAll('header img, .topbar img, .navbar img, .brand-logo').forEach(el => {
+      if (el.dataset.tenjoReplaced) return;
+      if (el.tagName === 'IMG') {
+        el.src = logoDataUrl;
+        el.style.height = '38px';
+        el.style.width = 'auto';
+      } else {
+        el.innerHTML = `<img src="${logoDataUrl}" alt="TENJO" style="height:38px;width:auto;display:inline-block;">`;
+        el.style.background = 'transparent';
+      }
+      el.dataset.tenjoReplaced = '1';
     });
   }
 
