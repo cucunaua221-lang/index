@@ -1029,6 +1029,262 @@
         } catch (e) {}
       }
     })();
+    
+    /* === UPGRADE OTOMATIS: HISTORI WO, KUNCI ADMIN, & PENDAFTARAN PELANGGAN BARU === */
+(function initTenjoUpgrade() {
+  const normalizeWo = (s) => String(s || '').replace(/^#/, '').trim().toLowerCase();
+
+  // 1. Perbaikan Tombol Selesai: Hilang dari Daftar Tugas & Pindah ke Histori Selesai
+  window.completeCurrentTicket = async function () {
+    const redaman = document.getElementById('hasilRedaman').value.trim();
+    const catatan = document.getElementById('catatanTeknisi').value.trim();
+    if (!redaman || !catatan) {
+      if (typeof showToast === 'function') showToast('Harap isi Hasil Redaman OPM dan Catatan Teknis!');
+      return;
+    }
+
+    const woNumRaw = document.getElementById('woNumber').value.trim();
+    const targetNorm = normalizeWo(woNumRaw);
+    const now = new Date();
+    const tglStr = typeof formatTanggalIndo === 'function' ? formatTanggalIndo(now) : now.toLocaleDateString('id-ID');
+    const waktuStr = typeof formatTanggalIndo === 'function' ? formatTanggalIndo(now, true) : now.toLocaleString('id-ID');
+    const userLabel = typeof currentUser !== 'undefined' && currentUser ? `${currentUser.nama} (@${currentUser.username})` : 'Petugas';
+
+    let idx = Array.isArray(tickets) ? tickets.findIndex(item => normalizeWo(item.woNumber) === targetNorm) : -1;
+
+    if (idx >= 0) {
+      tickets[idx].status = 'Selesai';
+      tickets[idx].selesaiWo = tglStr;
+      tickets[idx].hasilRedaman = redaman;
+      tickets[idx].catatanTeknisi = catatan;
+      tickets[idx].completedBy = userLabel;
+      tickets[idx].completedAt = waktuStr;
+    } else if (Array.isArray(tickets)) {
+      tickets.unshift({
+        woNumber: woNumRaw || `#WO${Date.now()}`,
+        jenisWo: document.getElementById('jenisWo')?.value || 'PSB',
+        idPelanggan: document.getElementById('idPelanggan')?.value.trim() || '',
+        noInternet: document.getElementById('noInternet')?.value.trim() || '',
+        namaPelanggan: document.getElementById('namaPelanggan')?.value.trim() || '',
+        alamat: document.getElementById('alamat')?.value.trim() || '',
+        koordinat: document.getElementById('koordinat')?.value.trim() || '',
+        keterangan: document.getElementById('keterangan')?.value.trim() || '',
+        noHp: document.getElementById('noHp')?.value.trim() || '',
+        odp: document.getElementById('odp')?.value.trim() || '',
+        paket: document.getElementById('paket')?.value.trim() || '',
+        pembuatanWo: document.getElementById('pembuatanWo')?.value.trim() || tglStr,
+        selesaiWo: tglStr,
+        fotoKtp: typeof currentKtpBase64 !== 'undefined' ? currentKtpBase64 : '',
+        hasilRedaman: redaman,
+        catatanTeknisi: catatan,
+        assignedTo: typeof getSelectedTechUsernames === 'function' ? getSelectedTechUsernames() : [],
+        completedBy: userLabel,
+        completedAt: waktuStr,
+        status: 'Selesai'
+      });
+    }
+
+    if (typeof pushToFirebase === 'function') await pushToFirebase();
+    if (typeof renderTicketTable === 'function') renderTicketTable();
+    if (typeof renderHistoryTable === 'function') renderHistoryTable();
+
+    // Kosongkan form aktif agar WO selesai langsung hilang dari layar utama
+    ['namaPelanggan', 'alamat', 'koordinat', 'keterangan', 'noHp', 'odp', 'hasilRedaman', 'catatanTeknisi'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+    const woInput = document.getElementById('woNumber');
+    if (woInput) woInput.value = `#WO${Math.floor(1000000000 + Math.random() * 9000000000)}`;
+
+    if (typeof switchTab === 'function') switchTab('history');
+    if (typeof showToast === 'function') showToast(`WO ${woNumRaw} selesai & dipindahkan ke Histori!`);
+  };
+
+  // Pastikan tombol selesai selalu tampil untuk Admin & Teknisi pada WO aktif
+  const btnComplete = document.getElementById('btnCompleteCurrentWO');
+  if (btnComplete) {
+    btnComplete.classList.remove('tech-only');
+    btnComplete.style.display = 'inline-block';
+  }
+
+  // 2. Filter Daftar Tugas agar tidak menampilkan status 'Selesai'
+  if (typeof renderTicketTable === 'function') {
+    const origRenderTicket = renderTicketTable;
+    window.renderTicketTable = function () {
+      const allBackup = [...tickets];
+      const activeOnly = allBackup.filter(t => String(t.status || '').toLowerCase() !== 'selesai');
+      tickets.length = 0;
+      tickets.push(...activeOnly);
+      origRenderTicket();
+      tickets.length = 0;
+      tickets.push(...allBackup);
+    };
+  }
+
+  // 3. Kunci Tombol Hapus pada Akun Admin & Tambah Form Edit Admin Utama
+  if (typeof renderUserTable === 'function') {
+    const origRenderUser = renderUserTable;
+    window.renderUserTable = function () {
+      origRenderUser();
+      const tbody = document.getElementById('userTableBody');
+      if (!tbody || !Array.isArray(users)) return;
+      Array.from(tbody.querySelectorAll('tr')).forEach((tr, i) => {
+        const u = users[i];
+        if (u && String(u.role || '').toLowerCase() === 'admin') {
+          const lastTd = tr.lastElementChild;
+          if (lastTd) lastTd.innerHTML = '<span style="font-size:12px;font-weight:700;color:#2563eb;">Utama</span>';
+        }
+      });
+    };
+  }
+
+  const secTeknisi = document.getElementById('sectionTeknisi');
+  if (secTeknisi && !document.getElementById('adminEditBox')) {
+    const cardBody = secTeknisi.querySelector('.card-body');
+    if (cardBody) {
+      const adminBox = document.createElement('div');
+      adminBox.id = 'adminEditBox';
+      adminBox.style.cssText = 'background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:14px;margin-bottom:18px;';
+      adminBox.innerHTML = `
+        <h3 style="margin:0 0 10px 0;font-size:14px;color:#1e293b;">Ubah Username & Password Admin Utama</h3>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:end;">
+          <div><label style="font-size:12px;font-weight:600;">Nama Admin</label><input type="text" id="editAdminNama" class="field-input" style="width:100%;margin-top:4px;"></div>
+          <div><label style="font-size:12px;font-weight:600;">Username Admin</label><input type="text" id="editAdminUser" class="field-input" style="width:100%;margin-top:4px;"></div>
+          <div><label style="font-size:12px;font-weight:600;">Password Baru</label><input type="text" id="editAdminPass" class="field-input" style="width:100%;margin-top:4px;"></div>
+          <div><button type="button" id="btnSaveAdminEdit" class="btn-sm btn-green" style="width:100%;padding:8px;">Simpan Akun Admin</button></div>
+        </div>`;
+      cardBody.insertBefore(adminBox, cardBody.firstChild);
+
+      document.getElementById('btnSaveAdminEdit').onclick = async function () {
+        if (!Array.isArray(users)) return;
+        const admIdx = users.findIndex(u => String(u.role || '').toLowerCase() === 'admin');
+        if (admIdx < 0) return;
+        const nNama = document.getElementById('editAdminNama').value.trim();
+        const nUser = document.getElementById('editAdminUser').value.trim();
+        const nPass = document.getElementById('editAdminPass').value.trim();
+        if (!nNama || !nUser || !nPass) return;
+        users[admIdx].nama = nNama;
+        users[admIdx].username = nUser;
+        users[admIdx].password = nPass;
+        if (typeof pushToFirebase === 'function') await pushToFirebase();
+        if (typeof renderUserTable === 'function') renderUserTable();
+        if (typeof showToast === 'function') showToast('Akun Admin Utama berhasil diperbarui!');
+      };
+    }
+  }
+
+  // Tambah pilihan Role Marketing di form Registrasi
+  const regForm = document.getElementById('registerTechForm');
+  if (regForm && !document.getElementById('regRole')) {
+    const regGrid = regForm.querySelector('.reg-grid');
+    if (regGrid) {
+      const roleDiv = document.createElement('div');
+      roleDiv.className = 'form-group';
+      roleDiv.innerHTML = `<label>Jabatan / Role</label><select id="regRole" class="field-select" style="width:100%;"><option value="teknisi">Teknisi Lapangan</option><option value="marketing">Marketing</option></select>`;
+      regGrid.appendChild(roleDiv);
+    }
+  }
+
+  // 4. Tambah Tab & Form "+ Daftar Pelanggan Baru" untuk Teknisi, Marketing, & Admin
+  const navTabs = document.querySelector('.nav-tabs');
+  if (navTabs && !document.getElementById('tabBtnDaftarBaru')) {
+    const btnBaru = document.createElement('button');
+    btnBaru.type = 'button';
+    btnBaru.className = 'tab-btn';
+    btnBaru.id = 'tabBtnDaftarBaru';
+    btnBaru.textContent = '+ Daftar Pelanggan Baru';
+    btnBaru.onclick = () => { if (typeof switchTab === 'function') switchTab('daftarBaru'); };
+    navTabs.insertBefore(btnBaru, navTabs.children[3] || null);
+
+    const secWo = document.getElementById('sectionWO');
+    if (secWo && secWo.parentNode) {
+      const secDaftar = document.createElement('div');
+      secDaftar.id = 'sectionDaftarBaru';
+      secDaftar.className = 'card';
+      secDaftar.style.display = 'none';
+      secDaftar.innerHTML = `
+        <div class="card-header">
+          <h2>Pendaftaran Pelanggan Baru (PSB)</h2>
+          <span style="font-size:12.5px;color:#6b7280;">Otomatis masuk ke Daftar Tugas Admin</span>
+        </div>
+        <div class="card-body">
+          <form id="formPelangganBaru" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;">
+            <div><label style="font-size:12px;font-weight:700;">Nama Lengkap Pelanggan *</label><input type="text" id="newClientNama" class="field-input" style="width:100%;margin-top:4px;" required></div>
+            <div><label style="font-size:12px;font-weight:700;">No. Handphone / WA *</label><input type="text" id="newClientHp" class="field-input" style="width:100%;margin-top:4px;" required></div>
+            <div><label style="font-size:12px;font-weight:700;">Paket Internet *</label><input type="text" id="newClientPaket" class="field-input" placeholder="Contoh: Paket 165rb" style="width:100%;margin-top:4px;" required></div>
+            <div><label style="font-size:12px;font-weight:700;">Titik Koordinat / Shareloc</label><input type="text" id="newClientKoor" class="field-input" placeholder="Link Google Maps" style="width:100%;margin-top:4px;"></div>
+            <div style="grid-column:1/-1;"><label style="font-size:12px;font-weight:700;">Alamat Pemasangan Lengkap *</label><input type="text" id="newClientAlamat" class="field-input" style="width:100%;margin-top:4px;" required></div>
+            <div style="grid-column:1/-1;"><label style="font-size:12px;font-weight:700;">Catatan Tambahan</label><input type="text" id="newClientKet" class="field-input" placeholder="Patokan rumah / request jadwal" style="width:100%;margin-top:4px;"></div>
+            <div style="grid-column:1/-1;"><button type="submit" class="btn-sm btn-green" style="padding:10px 18px;">✓ Simpan & Ajukan Pemasangan Baru</button></div>
+          </form>
+        </div>`;
+      secWo.parentNode.insertBefore(secDaftar, secWo);
+
+      document.getElementById('formPelangganBaru').onsubmit = async function (e) {
+        e.preventDefault();
+        const now = new Date();
+        const tglStr = typeof formatTanggalIndo === 'function' ? formatTanggalIndo(now) : now.toLocaleDateString('id-ID');
+        const pendaftar = typeof currentUser !== 'undefined' && currentUser ? `${currentUser.nama} (${currentUser.role || 'Staff'})` : 'Staff';
+        const woBaru = `#WO${Math.floor(1000000000 + Math.random() * 9000000000)}`;
+
+        if (Array.isArray(tickets)) {
+          tickets.unshift({
+            woNumber: woBaru,
+            jenisWo: 'PSB',
+            idPelanggan: '-',
+            noInternet: '-',
+            namaPelanggan: document.getElementById('newClientNama').value.trim(),
+            alamat: document.getElementById('newClientAlamat').value.trim(),
+            koordinat: document.getElementById('newClientKoor').value.trim() || '-',
+            keterangan: `Didaftarkan oleh: ${pendaftar}. ${document.getElementById('newClientKet').value.trim()}`,
+            noHp: document.getElementById('newClientHp').value.trim(),
+            odp: '-',
+            paket: document.getElementById('newClientPaket').value.trim(),
+            pembuatanWo: tglStr,
+            selesaiWo: '-',
+            fotoKtp: '',
+            hasilRedaman: '',
+            catatanTeknisi: '',
+            assignedTo: [],
+            status: 'Proses'
+          });
+        }
+
+        if (typeof pushToFirebase === 'function') await pushToFirebase();
+        if (typeof renderTicketTable === 'function') renderTicketTable();
+        e.target.reset();
+        if (typeof switchTab === 'function') switchTab('tickets');
+        if (typeof showToast === 'function') showToast(`Pelanggan baru berhasil didaftarkan (${woBaru})!`);
+      };
+    }
+
+    if (typeof switchTab === 'function') {
+      const origSwitchTab = switchTab;
+      window.switchTab = function (tab) {
+        const secD = document.getElementById('sectionDaftarBaru');
+        const btnD = document.getElementById('tabBtnDaftarBaru');
+        if (secD) secD.style.display = tab === 'daftarBaru' ? 'block' : 'none';
+        if (btnD) btnD.classList.toggle('active', tab === 'daftarBaru');
+        if (tab === 'daftarBaru') {
+          ['sectionWO', 'sectionTickets', 'sectionHistory', 'sectionTeknisi'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.style.display = 'none';
+          });
+          ['tabBtnWO', 'tabBtnTickets', 'tabBtnHistory', 'tabBtnTeknisi'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.classList.remove('active');
+          });
+          return;
+        }
+        origSwitchTab(tab);
+      };
+    }
+  }
+
+  if (typeof renderTicketTable === 'function') renderTicketTable();
+  if (typeof renderUserTable === 'function') renderUserTable();
+})();
+
   </script>
 </body>
 </html>
