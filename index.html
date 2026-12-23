@@ -1408,6 +1408,35 @@
   setInterval(perbaruiTampilanTeknisi, 400);
 })();
 
+    /* === HAK AKSES TAB: ADMIN FULL, TEKNISI & MARKETING HANYA 3 TAB UTAMA === */
+(function aturHakAksesTab() {
+  function terapkanIzinTab() {
+    if (typeof currentUser === 'undefined' || !currentUser) return;
+    const isAdmin = String(currentUser.role || '').toLowerCase() === 'admin';
+
+    const tabDiizinkan = ['daftar tugas', 'histori selesai', 'daftar pelanggan baru'];
+
+    const semuaTab = Array.from(document.querySelectorAll('.tab-btn, .nav-tabs button, nav button'));
+    semuaTab.forEach(btn => {
+      const teksTab = (btn.textContent || '').toLowerCase().replace(/\+/g, '').trim();
+      const bolehTampil = isAdmin || tabDiizinkan.some(nama => teksTab.includes(nama));
+      btn.style.display = bolehTampil ? '' : 'none';
+    });
+
+    if (!isAdmin) {
+      const tabAktif = semuaTab.find(b => b.classList.contains('active'));
+      if (tabAktif && tabAktif.style.display === 'none') {
+        const tabTujuan = semuaTab.find(b => b.style.display !== 'none');
+        if (tabTujuan) tabTujuan.click();
+      }
+    }
+  }
+
+  terapkanIzinTab();
+  setInterval(terapkanIzinTab, 400);
+})();
+
+
 
 
 
