@@ -1345,21 +1345,32 @@
   pasangKolomKtp();
   setInterval(pasangKolomKtp, 800);
 })();
-    /* === SAMAKAN LOGO LOGIN & DASHBOARD DENGAN LOGO.PNG === */
+  /* === SAMAKAN LOGO LOGIN & DASHBOARD DENGAN LOGO.PNG === */
 (function samakanLogoTenjo() {
   function terapkanLogo() {
-    document.querySelectorAll('.login-logo-wrap img, .topbar-logo img, header img').forEach(img => {
-      if (!img.dataset.logoUpdated) {
-        img.src = 'logo.png';
-        img.style.maxHeight = '54px';
-        img.style.width = 'auto';
-        img.style.objectFit = 'contain';
-        img.dataset.logoUpdated = '1';
+    const loginWrap = document.querySelector('.login-logo-wrap');
+    if (loginWrap && !loginWrap.dataset.logoReplaced) {
+      loginWrap.innerHTML = `<img src="logo.png?v=2" alt="TENJO" style="max-height:68px;width:auto;object-fit:contain;display:inline-block;">`;
+      loginWrap.dataset.logoReplaced = '1';
+    }
+
+    document.querySelectorAll('.topbar-logo, header .brand, .header-logo').forEach(box => {
+      if (!box.dataset.logoReplaced) {
+        const img = box.querySelector('img');
+        if (img) {
+          img.src = 'logo.png?v=2';
+          img.style.maxHeight = '44px';
+          img.style.width = 'auto';
+          img.style.objectFit = 'contain';
+        } else {
+          box.innerHTML = `<img src="logo.png?v=2" alt="TENJO" style="max-height:44px;width:auto;object-fit:contain;display:inline-block;">`;
+        }
+        box.dataset.logoReplaced = '1';
       }
     });
   }
   terapkanLogo();
-  setInterval(terapkanLogo, 600);
+  setInterval(terapkanLogo, 500);
 })();
 
   </script>
