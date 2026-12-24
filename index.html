@@ -1436,7 +1436,7 @@
   setInterval(terapkanIzinTab, 400);
 })();
 
-/* === SIDEBAR KIRI MODERN TANPA WORKING ORDER (SEMUA FITUR LAIN AKTIF PENUH) === */
+/* === SIDEBAR KIRI MODERN BERSIH (SEMUA FITUR & TOMBOL WO UTUH SEPERTI SEMULA) === */
 (function pasangSidebarModern() {
   if (document.getElementById('tenjoSidebarStyle')) {
     document.getElementById('tenjoSidebarStyle').remove();
@@ -1608,7 +1608,6 @@
 
     mainWrap.classList.add('tenjo-has-sidebar');
 
-    // Hapus blok submenu AKSI WORKING ORDER jika masih ada
     const oldSubmenu = document.getElementById('woSidebarSubmenu');
     if (oldSubmenu) oldSubmenu.remove();
 
@@ -1644,14 +1643,11 @@
     const btnKeluar = Array.from(navRow.querySelectorAll('button')).find(b => (b.textContent || '').trim() === 'Keluar');
     if (btnKeluar) btnKeluar.dataset.navAction = 'keluar';
 
-    // Sembunyikan menu "Working Order" dan otomatis buka tab "Daftar Tugas" jika sedang berada di Working Order
+    // Pastikan tombol Working Order tetap tampil (untuk Admin) dan seluruh tombol aksi WO tetap utuh di atas formulir
+    const isAdmin = typeof currentUser !== 'undefined' && currentUser && String(currentUser.role || '').toLowerCase() === 'admin';
     const btnWoTab = Array.from(navRow.children).find(el => el.tagName === 'BUTTON' && (el.textContent || '').trim().startsWith('Working Order'));
-    if (btnWoTab) {
-      btnWoTab.style.setProperty('display', 'none', 'important');
-      if (btnWoTab.classList.contains('active')) {
-        const tabDaftarTugas = Array.from(navRow.children).find(el => el.tagName === 'BUTTON' && (el.textContent || '').includes('Daftar Tugas'));
-        if (tabDaftarTugas) tabDaftarTugas.click();
-      }
+    if (btnWoTab && isAdmin) {
+      btnWoTab.style.display = '';
     }
   }
 
