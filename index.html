@@ -1439,6 +1439,92 @@
 
 
 
+/* === UBAH MENU NAVIGASI MENJADI SIDEBAR DI PINGGIR SEBELAH KIRI === */
+(function pasangSidebarKiri() {
+  if (document.getElementById('tenjoSidebarStyle')) return;
+  const style = document.createElement('style');
+  style.id = 'tenjoSidebarStyle';
+  style.textContent = `
+    @media (min-width: 769px) {
+      #appContainer, .app-wrap, .main-container {
+        display: flex !important;
+        align-items: flex-start !important;
+        gap: 20px !important;
+        max-width: 1400px !important;
+        margin: 0 auto !important;
+        padding: 16px !important;
+      }
+      #appHeaderBox {
+        width: 255px !important;
+        min-width: 255px !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        position: sticky !important;
+        top: 16px !important;
+        margin-bottom: 0 !important;
+        padding: 16px !important;
+      }
+      #appHeaderBox .top-info-row {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 6px !important;
+        margin-bottom: 14px !important;
+        padding-bottom: 12px !important;
+        border-bottom: 1px solid #e2e8f0 !important;
+      }
+      #appHeaderBox .nav-buttons-row {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 8px !important;
+        width: 100% !important;
+      }
+      #appHeaderBox .nav-buttons-row button {
+        width: 100% !important;
+        text-align: left !important;
+        justify-content: flex-start !important;
+        padding: 10px 14px !important;
+      }
+      #appContentBox {
+        flex: 1 !important;
+        min-width: 0 !important;
+      }
+    }
+  `;
+  document.head.appendChild(style);
+
+  function susunLayoutKiri() {
+    const btnRefresh = Array.from(document.querySelectorAll('button')).find(b => (b.textContent || '').includes('Refresh'));
+    if (!btnRefresh) return;
+
+    const navRow = btnRefresh.parentElement;
+    const headerBox = navRow ? navRow.parentElement : null;
+    const mainWrap = headerBox ? headerBox.parentElement : null;
+    if (!headerBox || !mainWrap || headerBox.id === 'appHeaderBox') return;
+
+    headerBox.id = 'appHeaderBox';
+    navRow.classList.add('nav-buttons-row');
+
+    const topInfo = headerBox.firstElementChild;
+    if (topInfo && topInfo !== navRow) {
+      topInfo.classList.add('top-info-row');
+    }
+
+    // Bungkus semua bagian konten di bawah header ke dalam satu kolom kanan
+    let contentBox = document.getElementById('appContentBox');
+    if (!contentBox) {
+      contentBox = document.createElement('div');
+      contentBox.id = 'appContentBox';
+      const siblings = Array.from(mainWrap.children).filter(el => el !== headerBox && el.tagName !== 'SCRIPT' && el.tagName !== 'STYLE');
+      if (siblings.length > 0) {
+        mainWrap.insertBefore(contentBox, siblings[0]);
+        siblings.forEach(el => contentBox.appendChild(el));
+      }
+    }
+  }
+
+  susunLayoutKiri();
+  setInterval(susunLayoutKiri, 400);
+})();
 
   </script>
 </body>
