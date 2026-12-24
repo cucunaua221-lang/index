@@ -1436,8 +1436,8 @@
   setInterval(terapkanIzinTab, 400);
 })();
 
-/* === SIDEBAR KIRI RAPI VERTIKAL PENUH (TIDAK TERPOTONG KE SAMPING) === */
-(function pasangSidebarKiri() {
+/* === SIDEBAR KIRI MODERN SEPERTI DASHBOARD PT. TENJO NURCAHAYA === */
+(function pasangSidebarModern() {
   if (document.getElementById('tenjoSidebarStyle')) {
     document.getElementById('tenjoSidebarStyle').remove();
   }
@@ -1445,80 +1445,162 @@
   style.id = 'tenjoSidebarStyle';
   style.textContent = `
     @media (min-width: 769px) {
+      #appHeaderBox,
+      #appHeaderBox * {
+        box-sizing: border-box !important;
+      }
       #appHeaderBox {
         position: fixed !important;
-        top: 16px !important;
-        left: 16px !important;
-        width: 250px !important;
-        max-height: calc(100vh - 32px) !important;
-        overflow-y: auto !important;
-        overflow-x: hidden !important;
-        z-index: 900 !important;
-        display: block !important;
-        margin: 0 !important;
-        padding: 16px !important;
-        box-sizing: border-box !important;
-      }
-      #appHeaderBox > div {
-        width: 100% !important;
-        max-width: 100% !important;
-        box-sizing: border-box !important;
-      }
-      #appHeaderBox .top-info-row {
-        display: flex !important;
-        flex-direction: column !important;
-        align-items: flex-start !important;
-        gap: 6px !important;
-        margin-bottom: 14px !important;
-        padding-bottom: 12px !important;
-        border-bottom: 1px solid #e2e8f0 !important;
-      }
-      #appHeaderBox .nav-buttons-row {
+        top: 0 !important;
+        left: 0 !important;
+        bottom: 0 !important;
+        width: 260px !important;
+        height: 100vh !important;
+        background: #ffffff !important;
+        border-right: 1px solid #e2e8f0 !important;
+        border-radius: 0 !important;
+        box-shadow: 2px 0 12px rgba(15, 23, 42, 0.04) !important;
+        z-index: 950 !important;
         display: flex !important;
         flex-direction: column !important;
         align-items: stretch !important;
-        gap: 8px !important;
-        width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        transition: width 0.25s ease !important;
       }
-      #appHeaderBox .nav-buttons-row > button {
+      #appHeaderBox.collapsed {
+        width: 72px !important;
+      }
+      #appHeaderBox > div {
+        display: flex !important;
+        flex-direction: column !important;
         width: 100% !important;
         max-width: 100% !important;
-        text-align: left !important;
+        float: none !important;
+      }
+      #appHeaderBox .top-info-row {
+        padding: 16px 18px !important;
+        border-bottom: 1px solid #f1f5f9 !important;
+        gap: 4px !important;
+        background: #ffffff !important;
+      }
+      #appHeaderBox .nav-buttons-row {
+        padding: 12px 12px 24px 12px !important;
+        gap: 4px !important;
+      }
+      .sidebar-section-label {
+        font-size: 11px !important;
+        font-weight: 700 !important;
+        letter-spacing: 0.06em !important;
+        color: #94a3b8 !important;
+        text-transform: uppercase !important;
+        padding: 12px 10px 6px 10px !important;
+        margin: 0 !important;
+        display: block !important;
+      }
+      #appHeaderBox .nav-buttons-row > button,
+      #woSidebarSubmenu > button {
+        display: flex !important;
+        align-items: center !important;
         justify-content: flex-start !important;
+        width: 100% !important;
+        max-width: 100% !important;
         padding: 10px 12px !important;
-        white-space: normal !important;
-        box-sizing: border-box !important;
+        margin: 0 !important;
+        border: none !important;
+        border-radius: 10px !important;
+        background: transparent !important;
+        color: #475569 !important;
+        font-size: 13.5px !important;
+        font-weight: 500 !important;
+        text-align: left !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        cursor: pointer !important;
+        transition: all 0.15s ease !important;
+        box-shadow: none !important;
+      }
+      #appHeaderBox .nav-buttons-row > button:hover,
+      #woSidebarSubmenu > button:hover {
+        background: #f8fafc !important;
+        color: #1e293b !important;
+      }
+      #appHeaderBox .nav-buttons-row > button.active {
+        background: #eef2ff !important;
+        color: #4f46e5 !important;
+        font-weight: 600 !important;
       }
       #woSidebarSubmenu {
         display: flex !important;
         flex-direction: column !important;
-        gap: 6px !important;
+        gap: 3px !important;
         width: 100% !important;
-        padding: 6px 0 6px 10px !important;
-        margin: -2px 0 4px 0 !important;
-        border-left: 2px solid #cbd5e1 !important;
-        box-sizing: border-box !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        border: none !important;
       }
-      #woSidebarSubmenu button {
-        width: 100% !important;
-        max-width: 100% !important;
-        text-align: left !important;
-        justify-content: flex-start !important;
-        padding: 8px 10px !important;
+      /* Warna aksen halus untuk tombol aksi WO */
+      #woSidebarSubmenu > button[data-wo-action="simpan"],
+      #woSidebarSubmenu > button[data-wo-action="selesai"] {
+        color: #15803d !important;
+      }
+      #woSidebarSubmenu > button[data-wo-action="hapus"] {
+        color: #dc2626 !important;
+      }
+      #appHeaderBox .nav-buttons-row > button[data-nav-action="keluar"] {
+        color: #dc2626 !important;
+        margin-top: 6px !important;
+      }
+      #appHeaderBox .nav-buttons-row > button[data-nav-action="keluar"]:hover {
+        background: #fef2f2 !important;
+      }
+      /* Tombol lipat (<) di sisi kanan sidebar */
+      #sidebarToggleBtn {
+        position: fixed !important;
+        top: 260px !important;
+        left: 247px !important;
+        width: 26px !important;
+        height: 26px !important;
+        border-radius: 50% !important;
+        background: #ffffff !important;
+        border: 1px solid #e2e8f0 !important;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1) !important;
+        color: #64748b !important;
         font-size: 13px !important;
-        white-space: normal !important;
-        box-sizing: border-box !important;
+        font-weight: 700 !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        cursor: pointer !important;
+        z-index: 960 !important;
+        padding: 0 !important;
+        transition: left 0.25s ease !important;
+      }
+      #appHeaderBox.collapsed + #sidebarToggleBtn {
+        left: 59px !important;
+      }
+      #appHeaderBox.collapsed .top-info-row > *:not(:first-child),
+      #appHeaderBox.collapsed .sidebar-section-label {
+        display: none !important;
       }
       .tenjo-has-sidebar {
-        padding-left: 282px !important;
+        padding-left: 276px !important;
+        padding-top: 16px !important;
+        padding-right: 16px !important;
         max-width: 100% !important;
-        box-sizing: border-box !important;
+        transition: padding-left 0.25s ease !important;
+      }
+      .tenjo-has-sidebar.sidebar-collapsed {
+        padding-left: 88px !important;
       }
     }
   `;
   document.head.appendChild(style);
 
-  function susunLayoutKiri() {
+  function susunSidebarModern() {
     const btnRefresh = Array.from(document.querySelectorAll('button')).find(b => (b.textContent || '').includes('Refresh'));
     if (!btnRefresh) return;
 
@@ -1537,6 +1619,42 @@
 
     mainWrap.classList.add('tenjo-has-sidebar');
 
+    // Tambahkan tombol lipat (<) di pinggir kanan sidebar
+    let toggleBtn = document.getElementById('sidebarToggleBtn');
+    if (!toggleBtn) {
+      toggleBtn = document.createElement('button');
+      toggleBtn.id = 'sidebarToggleBtn';
+      toggleBtn.type = 'button';
+      toggleBtn.innerHTML = '&#8249;';
+      toggleBtn.title = 'Kecilkan / Perluas Menu';
+      toggleBtn.onclick = () => {
+        const isCol = headerBox.classList.toggle('collapsed');
+        mainWrap.classList.toggle('sidebar-collapsed', isCol);
+        toggleBtn.innerHTML = isCol ? '&#8250;' : '&#8249;';
+      };
+      headerBox.insertAdjacentElement('afterend', toggleBtn);
+    }
+
+    // Tambahkan label kategori "MENU" di paling atas navigasi
+    if (!navRow.querySelector('.label-menu-utama')) {
+      const lblMenu = document.createElement('div');
+      lblMenu.className = 'sidebar-section-label label-menu-utama';
+      lblMenu.textContent = 'MENU';
+      navRow.insertBefore(lblMenu, navRow.firstChild);
+    }
+
+    // Tambahkan label kategori "SISTEM" tepat di atas tombol Refresh
+    if (!navRow.querySelector('.label-menu-sistem')) {
+      const lblSistem = document.createElement('div');
+      lblSistem.className = 'sidebar-section-label label-menu-sistem';
+      lblSistem.textContent = 'SISTEM';
+      navRow.insertBefore(lblSistem, btnRefresh);
+    }
+
+    const btnKeluar = Array.from(navRow.querySelectorAll('button')).find(b => (b.textContent || '').trim() === 'Keluar');
+    if (btnKeluar) btnKeluar.dataset.navAction = 'keluar';
+
+    // Gabungkan 6 tombol aksi Working Order ke dalam grup "AKSI WORKING ORDER"
     const btnWoTab = Array.from(navRow.children).find(el => el.tagName === 'BUTTON' && (el.textContent || '').trim().startsWith('Working Order'));
     if (!btnWoTab) return;
 
@@ -1544,14 +1662,34 @@
     if (!submenu) {
       submenu = document.createElement('div');
       submenu.id = 'woSidebarSubmenu';
-      btnWoTab.insertAdjacentElement('afterend', submenu);
+
+      const lblWo = document.createElement('div');
+      lblWo.className = 'sidebar-section-label';
+      lblWo.textContent = 'AKSI WORKING ORDER';
+      submenu.appendChild(lblWo);
+
+      const lblSistem = navRow.querySelector('.label-menu-sistem');
+      if (lblSistem) {
+        navRow.insertBefore(submenu, lblSistem);
+      } else {
+        navRow.appendChild(submenu);
+      }
     }
 
-    const daftarTombolWo = ['WO Maintenance', 'WO PSB Baru', 'Simpan & Tag Petugas', 'Hapus WO', 'Tandai WO Selesai', 'Salin ke WA'];
-    daftarTombolWo.forEach(label => {
-      const btn = Array.from(document.querySelectorAll('button')).find(b => (b.textContent || '').includes(label));
+    const daftarTombolWo = [
+      { label: 'WO Maintenance', key: 'maint' },
+      { label: 'WO PSB Baru', key: 'psb' },
+      { label: 'Simpan & Tag Petugas', key: 'simpan' },
+      { label: 'Hapus WO', key: 'hapus' },
+      { label: 'Tandai WO Selesai', key: 'selesai' },
+      { label: 'Salin ke WA', key: 'wa' }
+    ];
+
+    daftarTombolWo.forEach(item => {
+      const btn = Array.from(document.querySelectorAll('button')).find(b => (b.textContent || '').includes(item.label));
       if (btn && btn.parentElement !== submenu) {
         const oldBar = btn.parentElement;
+        btn.dataset.woAction = item.key;
         submenu.appendChild(btn);
         if (oldBar && oldBar.querySelectorAll('button').length === 0) {
           oldBar.style.display = 'none';
@@ -1559,11 +1697,12 @@
       }
     });
 
+    // Tampilkan grup "AKSI WORKING ORDER" hanya saat tab Working Order aktif
     submenu.style.display = btnWoTab.classList.contains('active') ? '' : 'none';
   }
 
-  susunLayoutKiri();
-  setInterval(susunLayoutKiri, 400);
+  susunSidebarModern();
+  setInterval(susunSidebarModern, 400);
 })();
 
 
