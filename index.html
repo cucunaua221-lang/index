@@ -1791,43 +1791,33 @@
   `;
   document.head.appendChild(style);
 })();
-/* === PASTIKAN TOMBOL KOLOM AKSI SELALU BERDAMPINGAN KE SAMPING (FIX INLINE & BR) === */
+/* === PAKSA KOLOM AKSI BERJAJAR HORIZONTAL (OVERRIDE TD INLINE) === */
 (function sejajarkanTombolAksi() {
-  if (document.getElementById('tenjoAksiRowStyle')) {
-    document.getElementById('tenjoAksiRowStyle').remove();
-  }
-  const style = document.createElement('style');
-  style.id = 'tenjoAksiRowStyle';
-  style.textContent = `
-    table td:last-child br {
-      display: none !important;
-    }
-    table td:last-child {
-      white-space: nowrap !important;
-      vertical-align: middle !important;
-    }
-    table td:last-child button {
-      display: inline-block !important;
-      width: auto !important;
-      margin: 0 6px 0 0 !important;
-      padding: 6px 12px !important;
-      vertical-align: middle !important;
-    }
-    table td:last-child button:last-child {
-      margin-right: 0 !important;
-    }
-  `;
-  document.head.appendChild(style);
-
   function paksaSejajarHorizontal() {
-    document.querySelectorAll('table td:last-child').forEach(td => {
+    document.querySelectorAll('table tbody tr td:last-child').forEach(td => {
       td.querySelectorAll('br').forEach(br => br.remove());
-      td.querySelectorAll('div').forEach(div => {
-        div.style.setProperty('display', 'inline-flex', 'important');
-        div.style.setProperty('flex-direction', 'row', 'important');
-        div.style.setProperty('align-items', 'center', 'important');
-        div.style.setProperty('gap', '6px', 'important');
-        div.style.setProperty('width', 'auto', 'important');
+      td.style.setProperty('display', 'flex', 'important');
+      td.style.setProperty('flex-direction', 'row', 'important');
+      td.style.setProperty('flex-wrap', 'nowrap', 'important');
+      td.style.setProperty('align-items', 'center', 'important');
+      td.style.setProperty('gap', '6px', 'important');
+      td.style.setProperty('white-space', 'nowrap', 'important');
+
+      td.querySelectorAll('div, span').forEach(el => {
+        el.style.setProperty('display', 'inline-flex', 'important');
+        el.style.setProperty('flex-direction', 'row', 'important');
+        el.style.setProperty('align-items', 'center', 'important');
+        el.style.setProperty('gap', '6px', 'important');
+        el.style.setProperty('width', 'auto', 'important');
+      });
+
+      td.querySelectorAll('button').forEach(btn => {
+        btn.style.setProperty('display', 'inline-flex', 'important');
+        btn.style.setProperty('align-items', 'center', 'important');
+        btn.style.setProperty('justify-content', 'center', 'important');
+        btn.style.setProperty('width', 'auto', 'important');
+        btn.style.setProperty('margin', '0', 'important');
+        btn.style.setProperty('padding', '6px 12px', 'important');
       });
     });
   }
@@ -1835,6 +1825,7 @@
   paksaSejajarHorizontal();
   setInterval(paksaSejajarHorizontal, 400);
 })();
+
     
   </script>
 </body>
