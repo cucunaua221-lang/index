@@ -1654,6 +1654,45 @@
   susunSidebarModern();
   setInterval(susunSidebarModern, 400);
 })();
+/* === AKTIFKAN TOMBOL BUKA & SELESAIKAN WO UNTUK TEKNISI / MARKETING === */
+(function aktifkanBukaDanSelesaiWo() {
+  document.addEventListener('click', function (e) {
+    const btnBuka = e.target.closest('button');
+    if (!btnBuka || (btnBuka.textContent || '').trim() !== 'Buka') return;
+
+    window._sedangBukaDetailWo = true;
+    setTimeout(() => {
+      const btnWoTab = Array.from(document.querySelectorAll('button')).find(b => (b.textContent || '').trim().startsWith('Working Order'));
+      if (btnWoTab) {
+        btnWoTab.style.display = '';
+        btnWoTab.click();
+      }
+      const secWo = document.getElementById('sectionWorkingOrder') || document.getElementById('sectionWo');
+      if (secWo) secWo.style.display = 'block';
+    }, 30);
+  }, true);
+
+  setInterval(() => {
+    if (typeof currentUser === 'undefined' || !currentUser) return;
+    const isAdmin = String(currentUser.role || '').toLowerCase() === 'admin';
+    if (isAdmin) return;
+
+    if (window._sedangBukaDetailWo) {
+      const btnWoTab = Array.from(document.querySelectorAll('button')).find(b => (b.textContent || '').trim().startsWith('Working Order'));
+      if (btnWoTab) btnWoTab.style.display = '';
+    }
+
+    document.querySelectorAll('button').forEach(b => {
+      const t = (b.textContent || '').trim();
+      if (t.includes('Tandai WO Selesai') || t.includes('Salin ke WA')) {
+        b.style.display = '';
+        b.disabled = false;
+      } else if (t.includes('WO Maintenance') || t.includes('WO PSB Baru') || t.includes('Hapus WO')) {
+        b.style.display = 'none';
+      }
+    });
+  }, 300);
+})();
 
   </script>
 </body>
