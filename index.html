@@ -1439,7 +1439,7 @@
 
 
 
-/* === GABUNGKAN TOMBOL AKSI WO KE DALAM SIDEBAR KIRI === */
+/* === GABUNGKAN 6 TOMBOL AKSI WO KE DALAM SIDEBAR KIRI === */
 (function pasangSidebarKiri() {
   if (document.getElementById('tenjoSidebarStyle')) {
     document.getElementById('tenjoSidebarStyle').remove();
@@ -1489,7 +1489,7 @@
         display: flex !important;
         flex-direction: column !important;
         gap: 6px !important;
-        padding: 8px 0 6px 10px !important;
+        padding: 6px 0 6px 10px !important;
         margin: -2px 0 4px 6px !important;
         border-left: 2px solid #cbd5e1 !important;
       }
@@ -1529,27 +1529,38 @@
 
     mainWrap.classList.add('tenjo-has-sidebar');
 
-    // Cari baris tombol aksi WO (+ WO Maintenance, + WO PSB Baru, dll.) dan pindahkan ke bawah tombol Working Order
-    const btnMaintenance = Array.from(document.querySelectorAll('button')).find(b => (b.textContent || '').includes('WO Maintenance'));
     const btnWoTab = Array.from(navRow.children).find(el => el.tagName === 'BUTTON' && (el.textContent || '').trim().startsWith('Working Order'));
+    if (!btnWoTab) return;
 
-    if (btnMaintenance && btnWoTab) {
-      const woActionRow = btnMaintenance.parentElement;
-      if (woActionRow && woActionRow.id !== 'woSidebarSubmenu') {
-        woActionRow.id = 'woSidebarSubmenu';
-        btnWoTab.insertAdjacentElement('afterend', woActionRow);
-      }
-      // Sembunyikan otomatis submenu WO saat membuka tab selain Working Order
-      const submenu = document.getElementById('woSidebarSubmenu');
-      if (submenu) {
-        submenu.style.display = btnWoTab.classList.contains('active') ? '' : 'none';
-      }
+    let submenu = document.getElementById('woSidebarSubmenu');
+    if (!submenu) {
+      submenu = document.createElement('div');
+      submenu.id = 'woSidebarSubmenu';
+      btnWoTab.insertAdjacentElement('afterend', submenu);
     }
+
+    // Pindahkan langsung ke-6 tombol aksi WO ke dalam #woSidebarSubmenu
+    const daftarTombolWo = ['WO Maintenance', 'WO PSB Baru', 'Simpan & Tag Petugas', 'Hapus WO', 'Tandai WO Selesai', 'Salin ke WA'];
+    daftarTombolWo.forEach(label => {
+      const btn = Array.from(document.querySelectorAll('button')).find(b => (b.textContent || '').includes(label));
+      if (btn && btn.parentElement !== submenu) {
+        const oldBar = btn.parentElement;
+        submenu.appendChild(btn);
+        // Sembunyikan bar atas jika sudah kosong
+        if (oldBar && oldBar.querySelectorAll('button').length === 0) {
+          oldBar.style.display = 'none';
+        }
+      }
+    });
+
+    // Tampilkan submenu hanya saat tab Working Order aktif
+    submenu.style.display = btnWoTab.classList.contains('active') ? '' : 'none';
   }
 
   susunLayoutKiri();
   setInterval(susunLayoutKiri, 400);
 })();
+
 
 
   </script>
