@@ -1463,6 +1463,7 @@
         z-index: 950 !important;
         display: flex !important;
         flex-direction: column !important;
+        justify-content: flex-start !important;
         align-items: stretch !important;
         padding: 0 !important;
         margin: 0 !important;
@@ -1478,6 +1479,9 @@
         flex-direction: column !important;
         width: 100% !important;
         max-width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
+        flex: none !important;
         float: none !important;
       }
       #appHeaderBox .top-info-row {
@@ -1485,9 +1489,11 @@
         border-bottom: 1px solid #f1f5f9 !important;
         gap: 4px !important;
         background: #ffffff !important;
+        align-items: flex-start !important;
+        text-align: left !important;
       }
       #appHeaderBox .nav-buttons-row {
-        padding: 12px 12px 24px 12px !important;
+        padding: 10px 12px 24px 12px !important;
         gap: 4px !important;
       }
       .sidebar-section-label {
@@ -1507,7 +1513,7 @@
         justify-content: flex-start !important;
         width: 100% !important;
         max-width: 100% !important;
-        padding: 10px 12px !important;
+        padding: 9px 12px !important;
         margin: 0 !important;
         border: none !important;
         border-radius: 10px !important;
@@ -1538,11 +1544,11 @@
         flex-direction: column !important;
         gap: 3px !important;
         width: 100% !important;
+        height: auto !important;
         padding: 0 !important;
         margin: 0 !important;
         border: none !important;
       }
-      /* Warna aksen halus untuk tombol aksi WO */
       #woSidebarSubmenu > button[data-wo-action="simpan"],
       #woSidebarSubmenu > button[data-wo-action="selesai"] {
         color: #15803d !important;
@@ -1557,7 +1563,6 @@
       #appHeaderBox .nav-buttons-row > button[data-nav-action="keluar"]:hover {
         background: #fef2f2 !important;
       }
-      /* Tombol lipat (<) di sisi kanan sidebar */
       #sidebarToggleBtn {
         position: fixed !important;
         top: 260px !important;
@@ -1619,7 +1624,6 @@
 
     mainWrap.classList.add('tenjo-has-sidebar');
 
-    // Tambahkan tombol lipat (<) di pinggir kanan sidebar
     let toggleBtn = document.getElementById('sidebarToggleBtn');
     if (!toggleBtn) {
       toggleBtn = document.createElement('button');
@@ -1635,7 +1639,6 @@
       headerBox.insertAdjacentElement('afterend', toggleBtn);
     }
 
-    // Tambahkan label kategori "MENU" di paling atas navigasi
     if (!navRow.querySelector('.label-menu-utama')) {
       const lblMenu = document.createElement('div');
       lblMenu.className = 'sidebar-section-label label-menu-utama';
@@ -1643,7 +1646,6 @@
       navRow.insertBefore(lblMenu, navRow.firstChild);
     }
 
-    // Tambahkan label kategori "SISTEM" tepat di atas tombol Refresh
     if (!navRow.querySelector('.label-menu-sistem')) {
       const lblSistem = document.createElement('div');
       lblSistem.className = 'sidebar-section-label label-menu-sistem';
@@ -1654,7 +1656,6 @@
     const btnKeluar = Array.from(navRow.querySelectorAll('button')).find(b => (b.textContent || '').trim() === 'Keluar');
     if (btnKeluar) btnKeluar.dataset.navAction = 'keluar';
 
-    // Gabungkan 6 tombol aksi Working Order ke dalam grup "AKSI WORKING ORDER"
     const btnWoTab = Array.from(navRow.children).find(el => el.tagName === 'BUTTON' && (el.textContent || '').trim().startsWith('Working Order'));
     if (!btnWoTab) return;
 
@@ -1697,14 +1698,12 @@
       }
     });
 
-    // Tampilkan grup "AKSI WORKING ORDER" hanya saat tab Working Order aktif
     submenu.style.display = btnWoTab.classList.contains('active') ? '' : 'none';
   }
 
   susunSidebarModern();
   setInterval(susunSidebarModern, 400);
 })();
-
 
   </script>
 </body>
