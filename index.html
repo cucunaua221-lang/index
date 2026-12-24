@@ -1436,7 +1436,7 @@
   setInterval(terapkanIzinTab, 400);
 })();
 
-/* === SIDEBAR KIRI MODERN SEPERTI DASHBOARD PT. TENJO NURCAHAYA === */
+/* === SIDEBAR KIRI MODERN FULL HEIGHT (FIX KOTAK PROFIL MELAR KE BAWAH) === */
 (function pasangSidebarModern() {
   if (document.getElementById('tenjoSidebarStyle')) {
     document.getElementById('tenjoSidebarStyle').remove();
@@ -1445,15 +1445,10 @@
   style.id = 'tenjoSidebarStyle';
   style.textContent = `
     @media (min-width: 769px) {
-      #appHeaderBox,
-      #appHeaderBox * {
-        box-sizing: border-box !important;
-      }
       #appHeaderBox {
         position: fixed !important;
         top: 0 !important;
         left: 0 !important;
-        bottom: 0 !important;
         width: 260px !important;
         height: 100vh !important;
         background: #ffffff !important;
@@ -1461,40 +1456,46 @@
         border-radius: 0 !important;
         box-shadow: 2px 0 12px rgba(15, 23, 42, 0.04) !important;
         z-index: 950 !important;
-        display: flex !important;
-        flex-direction: column !important;
-        justify-content: flex-start !important;
-        align-items: stretch !important;
+        display: block !important;
         padding: 0 !important;
         margin: 0 !important;
         overflow-y: auto !important;
         overflow-x: hidden !important;
+        box-sizing: border-box !important;
         transition: width 0.25s ease !important;
       }
       #appHeaderBox.collapsed {
         width: 72px !important;
       }
-      #appHeaderBox > div {
-        display: flex !important;
-        flex-direction: column !important;
+      #appHeaderBox .top-info-row {
+        display: block !important;
+        position: static !important;
         width: 100% !important;
-        max-width: 100% !important;
         height: auto !important;
         min-height: 0 !important;
-        flex: none !important;
-        float: none !important;
-      }
-      #appHeaderBox .top-info-row {
+        max-height: none !important;
         padding: 16px 18px !important;
+        margin: 0 !important;
         border-bottom: 1px solid #f1f5f9 !important;
-        gap: 4px !important;
         background: #ffffff !important;
-        align-items: flex-start !important;
         text-align: left !important;
+        box-sizing: border-box !important;
+      }
+      #appHeaderBox .top-info-row > * {
+        display: block !important;
+        margin-bottom: 4px !important;
       }
       #appHeaderBox .nav-buttons-row {
+        display: flex !important;
+        flex-direction: column !important;
+        position: static !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
         padding: 10px 12px 24px 12px !important;
+        margin: 0 !important;
         gap: 4px !important;
+        box-sizing: border-box !important;
       }
       .sidebar-section-label {
         font-size: 11px !important;
@@ -1528,6 +1529,7 @@
         cursor: pointer !important;
         transition: all 0.15s ease !important;
         box-shadow: none !important;
+        box-sizing: border-box !important;
       }
       #appHeaderBox .nav-buttons-row > button:hover,
       #woSidebarSubmenu > button:hover {
@@ -1596,6 +1598,7 @@
         padding-top: 16px !important;
         padding-right: 16px !important;
         max-width: 100% !important;
+        box-sizing: border-box !important;
         transition: padding-left 0.25s ease !important;
       }
       .tenjo-has-sidebar.sidebar-collapsed {
