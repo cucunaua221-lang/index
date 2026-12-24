@@ -1721,8 +1721,8 @@
   tambahTombolHapusHistori();
   setInterval(tambahTombolHapusHistori, 500);
 })();
-/* === BERSIH & STABIL: BIARKAN loadTicket() ASLI BEKERJA + SEJAJARKAN TOMBOL AKSI === */
-(function stabilkanPortalTenjo() {
+/* === TOMBOL AKSI SEJAJAR & SIDEBAR DIAM TENANG TANPA KEDIP === */
+(function rapikanAksiDanSidebarTenang() {
   if (!document.getElementById("tenjoAksiCleanStyle")) {
     var st = document.createElement("style");
     st.id = "tenjoAksiCleanStyle";
@@ -1736,28 +1736,23 @@
         margin: 0 6px 0 0 !important;
       }
       table tbody tr td:last-child button:last-child { margin-right: 0 !important; }
+      body.tenjo-non-admin #tabBtnWO,
+      body.tenjo-non-admin #tabBtnTeknisi {
+        display: none !important;
+      }
     `;
     document.head.appendChild(st);
   }
 
-  // Jaga agar menu Working Order & Registrasi Teknisi tidak tampil di sidebar Teknisi/Marketing
-  function cekMenuNonAdmin() {
+  function tandaiRoleBody() {
     if (typeof currentUser === "undefined" || !currentUser) return;
-    if (String(currentUser.role || "").toLowerCase() === "admin") return;
-
-    var menuBoleh = ["daftar tugas", "histori selesai", "daftar pelanggan baru", "refresh", "keluar"];
-    document.querySelectorAll("#appHeaderBox .nav-buttons-row > button").forEach(function (btn) {
-      var teks = btn.textContent.toLowerCase().replace(/\+/g, "").trim();
-      var boleh = menuBoleh.some(function (m) { return teks.indexOf(m) !== -1; });
-      var targetDisp = boleh ? "flex" : "none";
-      if (btn.style.display !== targetDisp) {
-        btn.style.setProperty("display", targetDisp, "important");
-      }
-    });
+    var isAdmin = String(currentUser.role || "").toLowerCase() === "admin";
+    document.body.classList.toggle("tenjo-non-admin", !isAdmin);
   }
-  cekMenuNonAdmin();
-  setInterval(cekMenuNonAdmin, 500);
+  tandaiRoleBody();
+  setInterval(tandaiRoleBody, 500);
 })();
+
 
 
 
