@@ -1791,7 +1791,7 @@
   `;
   document.head.appendChild(style);
 })();
-/* === PASTIKAN TOMBOL KOLOM AKSI SELALU BERDAMPINGAN KE SAMPING === */
+/* === PASTIKAN TOMBOL KOLOM AKSI SELALU BERDAMPINGAN KE SAMPING (FIX INLINE & BR) === */
 (function sejajarkanTombolAksi() {
   if (document.getElementById('tenjoAksiRowStyle')) {
     document.getElementById('tenjoAksiRowStyle').remove();
@@ -1799,26 +1799,17 @@
   const style = document.createElement('style');
   style.id = 'tenjoAksiRowStyle';
   style.textContent = `
-    table th:last-child,
+    table td:last-child br {
+      display: none !important;
+    }
     table td:last-child {
       white-space: nowrap !important;
-      width: 1% !important;
-    }
-    table td:last-child > div,
-    table td:last-child > span {
-      display: inline-flex !important;
-      flex-direction: row !important;
-      align-items: center !important;
-      gap: 6px !important;
-      width: auto !important;
+      vertical-align: middle !important;
     }
     table td:last-child button {
-      display: inline-flex !important;
-      align-items: center !important;
-      justify-content: center !important;
+      display: inline-block !important;
       width: auto !important;
-      min-width: 0 !important;
-      margin: 0 4px 0 0 !important;
+      margin: 0 6px 0 0 !important;
       padding: 6px 12px !important;
       vertical-align: middle !important;
     }
@@ -1827,6 +1818,22 @@
     }
   `;
   document.head.appendChild(style);
+
+  function paksaSejajarHorizontal() {
+    document.querySelectorAll('table td:last-child').forEach(td => {
+      td.querySelectorAll('br').forEach(br => br.remove());
+      td.querySelectorAll('div').forEach(div => {
+        div.style.setProperty('display', 'inline-flex', 'important');
+        div.style.setProperty('flex-direction', 'row', 'important');
+        div.style.setProperty('align-items', 'center', 'important');
+        div.style.setProperty('gap', '6px', 'important');
+        div.style.setProperty('width', 'auto', 'important');
+      });
+    });
+  }
+
+  paksaSejajarHorizontal();
+  setInterval(paksaSejajarHorizontal, 400);
 })();
     
   </script>
