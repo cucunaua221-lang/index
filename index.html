@@ -831,6 +831,8 @@
       const tbody = document.getElementById('ticketTableBody');
       tbody.innerHTML = '';
       const activeOnly = tickets.filter(t => String(t.status || '').toLowerCase() !== 'selesai');
+      if (!currentUser) return;
+
       const visibleTickets = isAdmin()
         ? activeOnly
         : activeOnly.filter(t => Array.isArray(t.assignedTo) && t.assignedTo.includes(currentUser.username));
