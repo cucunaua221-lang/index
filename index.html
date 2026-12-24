@@ -1693,6 +1693,56 @@
     });
   }, 300);
 })();
+/* === TOMBOL HAPUS HISTORI SELESAI KHUSUS ADMIN === */
+(function pasangHapusHistoriAdmin() {
+  function tambahTombolHapusHistori() {
+    if (typeof currentUser === 'undefined' || !currentUser) return;
+    const isAdmin = String(currentUser.role || '').toLowerCase() === 'admin';
+    if (!isAdmin) return;
+
+    // Cari tabel Histori Penyelesaian Working Order
+    const semuaTabel = Array.from(document.querySelectorAll('table'));
+    const tabelHistori = semuaTabel.find(tbl => (tbl.textContent || '').includes('Selesai Oleh & Waktu'));
+    if (!tabelHistori) return;
+
+    tabelHistori.querySelectorAll('tbody tr').forEach(tr => {
+      const lastTd = tr.lastElementChild;
+      if (!lastTd || lastTd.querySelector('.btn-hapus-histori')) return;
+
+      // Ambil nomor WO dari kolom pertama baris tersebut (misal: #WO2412269477)
+      const matchWo = (tr.firstElementChild?.textContent || '').match(/#?WO\d+/);
+      const noWo = matchWo ? matchWo[0].replace('#', '') : '';
+      if (!noWo) return;
+
+      const btnHapus = document.createElement('button');
+      btnHapus.type = 'button';
+      btnHapus.className = 'btn-sm btn-hapus-histori';
+      btnHapus.textContent = 'Hapus';
+      btnHapus.style.cssText = 'background:#dc2626;color:#ffffff;margin-left:6px;padding:5px 10px;border-radius:6px;border:none;cursor:pointer;font-size:12px;font-weight:600;';
+      btnHapus.onclick = async function () {
+        if (!confirm(`Yakin ingin menghapus riwayat #${noWo} dari Histori Selesai?`)) return;
+
+        const daftarWo = typeof tickets !== 'undefined' ? tickets : (typeof woList !== 'undefined' ? woList : window.tickets || window.woList);
+        if (!Array.isArray(daftarWo)) return;
+
+        const idx = daftarWo.findIndex(w => String(w.noWo || w.id || '').replace('#', '') === noWo);
+        if (idx !== -1) {
+          daftarWo.splice(idx, 1);
+          if (typeof pushToFirebase === 'function') await pushToFirebase();
+          if (typeof renderAll === 'function') renderAll();
+          if (typeof renderHistori === 'function') renderHistori();
+          if (typeof updateBadges === 'function') updateBadges();
+          if (typeof showToast === 'function') showToast(`Riwayat #${noWo} berhasil dihapus!`);
+        }
+      };
+
+      lastTd.appendChild(btnHapus);
+    });
+  }
+
+  tambahTombolHapusHistori();
+  setInterval(tambahTombolHapusHistori, 500);
+})();
 
   </script>
 </body>
