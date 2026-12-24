@@ -1745,90 +1745,16 @@
   tambahTombolHapusHistori();
   setInterval(tambahTombolHapusHistori, 500);
 })();
-/* === AKTIFKAN TOMBOL BUKA UNTUK USER NON-ADMIN & JAGA HAK AKSES SIDEBAR === */
-(function perbaikiAksiDanBukaWo() {
-  // 1. Tangani langsung klik tombol "Buka" pada Daftar Tugas maupun Histori Selesai
-  document.addEventListener("click", function (e) {
-    var btnBuka = e.target.closest("button");
-    if (!btnBuka || btnBuka.textContent.trim() !== "Buka") return;
-
-    if (typeof currentUser !== "undefined" && currentUser && String(currentUser.role || "").toLowerCase() !== "admin") {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-
-      // Ambil nomor WO dari baris tabel tempat tombol "Buka" diklik
-      var baris = btnBuka.closest("tr");
-      var teksBaris = baris ? baris.innerText : "";
-      var matchWo = teksBaris.match(/#?WO\d+/);
-      var noWoTarget = matchWo ? matchWo[0].replace("#", "") : "";
-
-      var daftarWo = typeof tickets !== "undefined" ? tickets : (window.tickets || []);
-      var woData = daftarWo.find(function (t) {
-        return String(t.noWo || t.id || "").replace("#", "") === noWoTarget;
-      });
-
-      window._sedangBukaDetailWo = true;
-
-      // Buka tampilan tab Working Order sebagai halaman detail pengerjaan WO
-      var semuaBtn = Array.from(document.querySelectorAll("button"));
-      var btnWoTab = semuaBtn.find(function (b) {
-        return b.textContent.trim().indexOf("Working Order") === 0;
-      });
-      if (btnWoTab) {
-        btnWoTab.style.setProperty("display", "flex", "important");
-        btnWoTab.click();
-      }
-
-      // Isi data tiket ke dalam form detail WO secara langsung jika belum terisi otomatis
-      setTimeout(function () {
-        if (woData) {
-          if (typeof currentTicketId !== "undefined") window.currentTicketId = woData.id || woData.noWo;
-          if (typeof loadTicketToForm === "function") {
-            try { loadTicketToForm(woData); } catch (err) {}
-          }
-          // Isi elemen input berdasarkan ID umum jika form masih kosong
-          var setVal = function (ids, val) {
-            if (!val) return;
-            ids.forEach(function (id) {
-              var el = document.getElementById(id);
-              if (el && !el.value) el.value = val;
-            });
-          };
-          setVal(["woNo", "ticketNo", "noWo"], woData.noWo || woData.id);
-          setVal(["woIdPel", "idPelanggan", "custId"], woData.idPelanggan || woData.custId);
-          setVal(["woNama", "namaPelanggan", "custName"], woData.namaPelanggan || woData.nama);
-          setVal(["woInternet", "noInternet"], woData.noInternet);
-          setVal(["woAlamat", "alamat"], woData.alamat);
-          setVal(["woKet", "keterangan", "keluhan"], woData.keterangan || woData.keluhan);
-          setVal(["woOdp", "odp"], woData.odp);
-          setVal(["woHp", "noHp", "hp"], woData.noHp || woData.hp);
-          setVal(["woPaket", "paket"], woData.paket);
-        }
-
-        // Tampilkan tombol Selesai & Salin WA, sembunyikan tombol buat baru / hapus milik Admin
-        document.querySelectorAll("button").forEach(function (b) {
-          var t = b.textContent.trim();
-          if (t.indexOf("Tandai WO Selesai") !== -1 || t.indexOf("Salin ke WA") !== -1) {
-            b.style.setProperty("display", "inline-flex", "important");
-            b.disabled = false;
-          } else if (t.indexOf("WO Maintenance") !== -1 || t.indexOf("WO PSB Baru") !== -1 || t.indexOf("Hapus WO") !== -1) {
-            b.style.setProperty("display", "none", "important");
-          }
-        });
-      }, 80);
-    }
-  }, true);
-
-  // 2. Pastikan tombol di kolom Aksi tabel selalu berjejer berdampingan
+/* === SOLUSI STABIL TOMBOL BUKA WO USER & SIDEBAR DIAM TENANG === */
+(function stabilkanBukaWoUser() {
+  // 1. Rapikan tombol kolom Aksi sekali saat berubah (tanpa mengganggu sidebar)
   function rapikanKolomAksi() {
-    var selAksi = document.querySelectorAll("table tbody tr td:last-child");
-    selAksi.forEach(function (td) {
+    document.querySelectorAll("table tbody tr td:last-child").forEach(function (td) {
       td.querySelectorAll("br").forEach(function (br) { br.remove(); });
       td.style.setProperty("white-space", "nowrap", "important");
       td.style.setProperty("vertical-align", "middle", "important");
 
-      var anak = td.querySelectorAll("div, span, button");
-      anak.forEach(function (el) {
+      td.querySelectorAll("div, span, button").forEach(function (el) {
         el.style.setProperty("display", "inline-flex", "important");
         el.style.setProperty("flex-direction", "row", "important");
         el.style.setProperty("align-items", "center", "important");
@@ -1837,26 +1763,81 @@
 
       var tombol = td.querySelectorAll("button");
       tombol.forEach(function (btn, idx) {
-        btn.style.setProperty("margin-top", "0", "important");
-        btn.style.setProperty("margin-bottom", "0", "important");
-        btn.style.setProperty("margin-left", "0", "important");
-        btn.style.setProperty("margin-right", idx < tombol.length - 1 ? "6px" : "0", "important");
+        btn.style.setProperty("margin", idx < tombol.length - 1 ? "0 6px 0 0" : "0", "important");
       });
     });
-
-    // Jaga agar menu Admin (Working Order & Registrasi Teknisi) tetap tersembunyi di sidebar user non-Admin
-    if (typeof currentUser !== "undefined" && currentUser && String(currentUser.role || "").toLowerCase() !== "admin") {
-      var tabDiizinkan = ["daftar tugas", "histori selesai", "daftar pelanggan baru", "refresh", "keluar"];
-      document.querySelectorAll("#appHeaderBox .nav-buttons-row > button").forEach(function (btn) {
-        var teks = btn.textContent.toLowerCase().replace(/\+/g, "").trim();
-        var boleh = tabDiizinkan.some(function (nama) { return teks.indexOf(nama) !== -1; });
-        btn.style.setProperty("display", boleh ? "flex" : "none", "important");
-      });
-    }
   }
-
   rapikanKolomAksi();
-  setInterval(rapikanKolomAksi, 350);
+  setInterval(rapikanKolomAksi, 600);
+
+  // 2. Tangani klik tombol "Buka" pada akun Teknisi & Marketing secara langsung & stabil
+  document.addEventListener("click", function (e) {
+    var btnBuka = e.target.closest("button");
+    if (!btnBuka || btnBuka.textContent.trim() !== "Buka") return;
+
+    var isUserNonAdmin = typeof currentUser !== "undefined" && currentUser && String(currentUser.role || "").toLowerCase() !== "admin";
+    if (!isUserNonAdmin) return;
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    var baris = btnBuka.closest("tr");
+    var teksBaris = baris ? baris.innerText : "";
+    var matchWo = teksBaris.match(/#?WO\d+/);
+    var noWoTarget = matchWo ? matchWo[0].replace("#", "") : "";
+
+    var daftarWo = typeof tickets !== "undefined" ? tickets : (window.tickets || []);
+    var woData = daftarWo.find(function (t) {
+      return String(t.noWo || t.id || "").replace("#", "") === noWoTarget;
+    });
+
+    // Tampilkan semua section/panel form Working Order dan sembunyikan daftar tugas sementara
+    document.querySelectorAll("section, .card, [id*='section' i], [id*='tab' i]").forEach(function (el) {
+      var id = (el.id || "").toLowerCase();
+      var txt = el.textContent || "";
+      if (id.indexOf("wo") !== -1 || id.indexOf("working") !== -1 || txt.indexOf("Tandai WO Selesai") !== -1) {
+        el.style.setProperty("display", "block", "important");
+      } else if (id.indexOf("tugas") !== -1 || id.indexOf("histori") !== -1 || id.indexOf("pelanggan") !== -1 || id.indexOf("teknisi") !== -1) {
+        el.style.setProperty("display", "none", "important");
+      }
+    });
+
+    // Isi data WO ke seluruh kolom formulir
+    if (woData) {
+      window.currentTicketId = woData.id || woData.noWo;
+      if (typeof loadTicketToForm === "function") {
+        try { loadTicketToForm(woData); } catch (err) {}
+      }
+      var isiInput = function (kunciList, nilai) {
+        if (!nilai) return;
+        kunciList.forEach(function (k) {
+          var el = document.getElementById(k) || document.querySelector("[name='" + k + "']");
+          if (el) el.value = nilai;
+        });
+      };
+      isiInput(["woNo", "ticketNo", "noWo"], woData.noWo || woData.id);
+      isiInput(["woJenis", "jenisWo"], woData.jenis || woData.type);
+      isiInput(["woIdPel", "idPelanggan", "custId"], woData.idPelanggan || woData.custId);
+      isiInput(["woNama", "namaPelanggan", "custName"], woData.namaPelanggan || woData.nama);
+      isiInput(["woInternet", "noInternet"], woData.noInternet);
+      isiInput(["woAlamat", "alamat"], woData.alamat);
+      isiInput(["woKet", "keterangan", "keluhan"], woData.keterangan || woData.keluhan);
+      isiInput(["woOdp", "odp"], woData.odp);
+      isiInput(["woHp", "noHp", "hp"], woData.noHp || woData.hp);
+      isiInput(["woPaket", "paket"], woData.paket);
+    }
+
+    // Atur tombol di dalam form WO: Teknisi hanya bisa Simpan/Selesai/Salin WA, tidak bisa Buat Baru/Hapus
+    document.querySelectorAll("button").forEach(function (b) {
+      var t = b.textContent.trim();
+      if (t.indexOf("Tandai WO Selesai") !== -1 || t.indexOf("Salin ke WA") !== -1 || t.indexOf("Simpan") !== -1) {
+        b.style.setProperty("display", "inline-flex", "important");
+        b.disabled = false;
+      } else if (t.indexOf("WO Maintenance") !== -1 || t.indexOf("WO PSB Baru") !== -1 || t.indexOf("Hapus WO") !== -1) {
+        b.style.setProperty("display", "none", "important");
+      }
+    });
+  }, true);
 })();
 
 
