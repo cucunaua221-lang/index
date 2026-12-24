@@ -1439,7 +1439,7 @@
 
 
 
-/* === UBAH MENU NAVIGASI MENJADI SIDEBAR KIRI TETAP & TIDAK MENUTUPI HALAMAN === */
+/* === GABUNGKAN TOMBOL AKSI WO KE DALAM SIDEBAR KIRI === */
 (function pasangSidebarKiri() {
   if (document.getElementById('tenjoSidebarStyle')) {
     document.getElementById('tenjoSidebarStyle').remove();
@@ -1479,11 +1479,27 @@
         gap: 8px !important;
         width: 100% !important;
       }
-      #appHeaderBox .nav-buttons-row button {
+      #appHeaderBox .nav-buttons-row > button {
         width: 100% !important;
         text-align: left !important;
         justify-content: flex-start !important;
         padding: 10px 14px !important;
+      }
+      #woSidebarSubmenu {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 6px !important;
+        padding: 8px 0 6px 10px !important;
+        margin: -2px 0 4px 6px !important;
+        border-left: 2px solid #cbd5e1 !important;
+      }
+      #woSidebarSubmenu button {
+        width: 100% !important;
+        text-align: left !important;
+        justify-content: flex-start !important;
+        padding: 8px 12px !important;
+        font-size: 13px !important;
+        box-sizing: border-box !important;
       }
       .tenjo-has-sidebar {
         padding-left: 278px !important;
@@ -1512,11 +1528,29 @@
     }
 
     mainWrap.classList.add('tenjo-has-sidebar');
+
+    // Cari baris tombol aksi WO (+ WO Maintenance, + WO PSB Baru, dll.) dan pindahkan ke bawah tombol Working Order
+    const btnMaintenance = Array.from(document.querySelectorAll('button')).find(b => (b.textContent || '').includes('WO Maintenance'));
+    const btnWoTab = Array.from(navRow.children).find(el => el.tagName === 'BUTTON' && (el.textContent || '').trim().startsWith('Working Order'));
+
+    if (btnMaintenance && btnWoTab) {
+      const woActionRow = btnMaintenance.parentElement;
+      if (woActionRow && woActionRow.id !== 'woSidebarSubmenu') {
+        woActionRow.id = 'woSidebarSubmenu';
+        btnWoTab.insertAdjacentElement('afterend', woActionRow);
+      }
+      // Sembunyikan otomatis submenu WO saat membuka tab selain Working Order
+      const submenu = document.getElementById('woSidebarSubmenu');
+      if (submenu) {
+        submenu.style.display = btnWoTab.classList.contains('active') ? '' : 'none';
+      }
+    }
   }
 
   susunLayoutKiri();
   setInterval(susunLayoutKiri, 400);
 })();
+
 
   </script>
 </body>
