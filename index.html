@@ -1436,10 +1436,7 @@
   setInterval(terapkanIzinTab, 400);
 })();
 
-
-
-
-/* === GABUNGKAN 6 TOMBOL AKSI WO KE DALAM SIDEBAR KIRI === */
+/* === SIDEBAR KIRI RAPI VERTIKAL PENUH (TIDAK TERPOTONG KE SAMPING) === */
 (function pasangSidebarKiri() {
   if (document.getElementById('tenjoSidebarStyle')) {
     document.getElementById('tenjoSidebarStyle').remove();
@@ -1452,15 +1449,19 @@
         position: fixed !important;
         top: 16px !important;
         left: 16px !important;
-        width: 245px !important;
+        width: 250px !important;
         max-height: calc(100vh - 32px) !important;
         overflow-y: auto !important;
+        overflow-x: hidden !important;
         z-index: 900 !important;
-        display: flex !important;
-        flex-direction: column !important;
-        align-items: stretch !important;
+        display: block !important;
         margin: 0 !important;
         padding: 16px !important;
+        box-sizing: border-box !important;
+      }
+      #appHeaderBox > div {
+        width: 100% !important;
+        max-width: 100% !important;
         box-sizing: border-box !important;
       }
       #appHeaderBox .top-info-row {
@@ -1481,28 +1482,35 @@
       }
       #appHeaderBox .nav-buttons-row > button {
         width: 100% !important;
+        max-width: 100% !important;
         text-align: left !important;
         justify-content: flex-start !important;
-        padding: 10px 14px !important;
+        padding: 10px 12px !important;
+        white-space: normal !important;
+        box-sizing: border-box !important;
       }
       #woSidebarSubmenu {
         display: flex !important;
         flex-direction: column !important;
         gap: 6px !important;
+        width: 100% !important;
         padding: 6px 0 6px 10px !important;
-        margin: -2px 0 4px 6px !important;
+        margin: -2px 0 4px 0 !important;
         border-left: 2px solid #cbd5e1 !important;
+        box-sizing: border-box !important;
       }
       #woSidebarSubmenu button {
         width: 100% !important;
+        max-width: 100% !important;
         text-align: left !important;
         justify-content: flex-start !important;
-        padding: 8px 12px !important;
+        padding: 8px 10px !important;
         font-size: 13px !important;
+        white-space: normal !important;
         box-sizing: border-box !important;
       }
       .tenjo-has-sidebar {
-        padding-left: 278px !important;
+        padding-left: 282px !important;
         max-width: 100% !important;
         box-sizing: border-box !important;
       }
@@ -1539,28 +1547,24 @@
       btnWoTab.insertAdjacentElement('afterend', submenu);
     }
 
-    // Pindahkan langsung ke-6 tombol aksi WO ke dalam #woSidebarSubmenu
     const daftarTombolWo = ['WO Maintenance', 'WO PSB Baru', 'Simpan & Tag Petugas', 'Hapus WO', 'Tandai WO Selesai', 'Salin ke WA'];
     daftarTombolWo.forEach(label => {
       const btn = Array.from(document.querySelectorAll('button')).find(b => (b.textContent || '').includes(label));
       if (btn && btn.parentElement !== submenu) {
         const oldBar = btn.parentElement;
         submenu.appendChild(btn);
-        // Sembunyikan bar atas jika sudah kosong
         if (oldBar && oldBar.querySelectorAll('button').length === 0) {
           oldBar.style.display = 'none';
         }
       }
     });
 
-    // Tampilkan submenu hanya saat tab Working Order aktif
     submenu.style.display = btnWoTab.classList.contains('active') ? '' : 'none';
   }
 
   susunLayoutKiri();
   setInterval(susunLayoutKiri, 400);
 })();
-
 
 
   </script>
