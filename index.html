@@ -1671,14 +1671,13 @@
     });
   }, 300);
 })();
-/* === TOMBOL HAPUS HISTORI SELESAI KHUSUS ADMIN === */
+/* === TOMBOL HAPUS HISTORI SELESAI KHUSUS ADMIN (FIX PROPERI woNumber) === */
 (function pasangHapusHistoriAdmin() {
   function tambahTombolHapusHistori() {
     if (typeof currentUser === 'undefined' || !currentUser) return;
     const isAdmin = String(currentUser.role || '').toLowerCase() === 'admin';
     if (!isAdmin) return;
 
-    // Cari tabel Histori Penyelesaian Working Order
     const semuaTabel = Array.from(document.querySelectorAll('table'));
     const tabelHistori = semuaTabel.find(tbl => (tbl.textContent || '').includes('Selesai Oleh & Waktu'));
     if (!tabelHistori) return;
@@ -1687,28 +1686,34 @@
       const lastTd = tr.lastElementChild;
       if (!lastTd || lastTd.querySelector('.btn-hapus-histori')) return;
 
-      // Ambil nomor WO dari kolom pertama baris tersebut (misal: #WO2412269477)
       const matchWo = (tr.firstElementChild?.textContent || '').match(/#?WO\d+/);
-      const noWo = matchWo ? matchWo[0].replace('#', '') : '';
+      const noWo = matchWo ? matchWo[0].replace('#', '').trim() : '';
       if (!noWo) return;
 
       const btnHapus = document.createElement('button');
       btnHapus.type = 'button';
       btnHapus.className = 'btn-sm btn-hapus-histori';
       btnHapus.textContent = 'Hapus';
-      btnHapus.style.cssText = 'background:#dc2626;color:#ffffff;margin-left:6px;padding:5px 10px;border-radius:6px;border:none;cursor:pointer;font-size:12px;font-weight:600;';
+      btnHapus.style.cssText = 'background:#dc2626;color:#ffffff;margin-left:6px;padding:6px 12px;border-radius:6px;border:none;cursor:pointer;font-size:12px;font-weight:600;';
       btnHapus.onclick = async function () {
         if (!confirm(`Yakin ingin menghapus riwayat #${noWo} dari Histori Selesai?`)) return;
 
-        const daftarWo = typeof tickets !== 'undefined' ? tickets : (typeof woList !== 'undefined' ? woList : window.tickets || window.woList);
+        const daftarWo = typeof tickets !== 'undefined' ? tickets : (window.tickets || []);
         if (!Array.isArray(daftarWo)) return;
 
-        const idx = daftarWo.findIndex(w => String(w.noWo || w.id || '').replace('#', '') === noWo);
+        // Cari berdasarkan woNumber (properti asli aplikasi), noWo, atau id
+        const idx = daftarWo.findIndex(w => {
+          const kode = String(w.woNumber || w.noWo || w.id || '').replace('#', '').trim();
+          return kode === noWo;
+        });
+
         if (idx !== -1) {
           daftarWo.splice(idx, 1);
+          tr.remove();
           if (typeof pushToFirebase === 'function') await pushToFirebase();
+          if (typeof renderTicketTable === 'function') renderTicketTable();
+          if (typeof renderHistoryTable === 'function') renderHistoryTable();
           if (typeof renderAll === 'function') renderAll();
-          if (typeof renderHistori === 'function') renderHistori();
           if (typeof updateBadges === 'function') updateBadges();
           if (typeof showToast === 'function') showToast(`Riwayat #${noWo} berhasil dihapus!`);
         }
@@ -1721,6 +1726,7 @@
   tambahTombolHapusHistori();
   setInterval(tambahTombolHapusHistori, 500);
 })();
+
 /* === TOMBOL AKSI SEJAJAR & SIDEBAR DIAM TENANG TANPA KEDIP === */
 (function rapikanAksiDanSidebarTenang() {
   if (!document.getElementById("tenjoAksiCleanStyle")) {
