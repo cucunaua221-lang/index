@@ -1764,7 +1764,87 @@
 
 
 
-    
+ /* === TAMBAH KOLOM "SN ONT :" DI RUANG KOSONG BAWAH PAKET (PSB & MAINTENANCE) === */
+(function tambahKolomSnOnt() {
+  function pasangInputSnOnt() {
+    var secWo = document.getElementById("sectionWO");
+    if (!secWo) return;
+
+    // 1. Sisipkan baris "SN ONT :" tepat di bawah input "PAKET" (ruang kosong kolom kanan)
+    if (!document.getElementById("snOnt")) {
+      var inputPaket = document.getElementById("paket") || Array.from(secWo.querySelectorAll("input, select")).find(function (el) {
+        var baris = el.closest("div, tr");
+        return baris && (baris.textContent || "").toUpperCase().indexOf("PAKET") !== -1;
+      });
+
+      if (inputPaket) {
+        var barisPaket = inputPaket.parentElement;
+        // Naik ke pembungkus 1 baris penuh (label + titik dua + input)
+        while (barisPaket && barisPaket.parentElement && (barisPaket.textContent || "").toUpperCase().indexOf("PAKET") === -1) {
+          barisPaket = barisPaket.parentElement;
+        }
+
+        if (barisPaket && barisPaket.parentElement) {
+          var barisSnOnt = barisPaket.cloneNode(true);
+          barisSnOnt.id = "rowSnOnt";
+
+          // Ubah teks label menjadi "SN ONT"
+          var walker = document.createTreeWalker(barisSnOnt, NodeFilter.SHOW_TEXT, null, false);
+          var node;
+          while ((node = walker.nextNode())) {
+            if (node.nodeValue && node.nodeValue.toUpperCase().indexOf("PAKET") !== -1) {
+              node.nodeValue = node.nodeValue.replace(/PAKET/i, "SN ONT");
+            }
+          }
+
+          // Atur elemen input di dalam baris baru menjadi input SN ONT
+          var fieldBaru = barisSnOnt.querySelector("input, select, textarea");
+          if (fieldBaru) {
+            if (fieldBaru.tagName !== "INPUT") {
+              var inp = document.createElement("input");
+              inp.type = "text";
+              inp.className = fieldBaru.className;
+              inp.style.cssText = fieldBaru.style.cssText;
+              fieldBaru.replaceWith(inp);
+              fieldBaru = inp;
+            }
+            fieldBaru.id = "snOnt";
+            fieldBaru.name = "snOnt";
+            fieldBaru.value = "";
+            fieldBaru.placeholder = "Masukkan SN ONT...";
+            fieldBaru.readOnly = false;
+            fieldBaru.disabled = false;
+
+            // Simpan otomatis ke data tiket aktif saat diketik
+            fieldBaru.addEventListener("input", function () {
+              var woAktif = document.getElementById("woNumber") ? document.getElementById("woNumber").value : "";
+              var daftarWo = typeof tickets !== "undefined" ? tickets : (window.tickets || []);
+              var tiket = daftarWo.find(function (t) { return String(t.woNumber) === String(woAktif); });
+              if (tiket) tiket.snOnt = fieldBaru.value;
+            });
+          }
+
+          barisPaket.insertAdjacentElement("afterend", barisSnOnt);
+        }
+      }
+    }
+
+    // 2. Pastikan isi SN ONT ikut dimuat saat tiket WO dibuka
+    var inpSn = document.getElementById("snOnt");
+    var inpWo = document.getElementById("woNumber");
+    if (inpSn && inpWo && inpWo.value && document.activeElement !== inpSn) {
+      var daftarWo = typeof tickets !== "undefined" ? tickets : (window.tickets || []);
+      var tiket = daftarWo.find(function (t) { return String(t.woNumber) === String(inpWo.value); });
+      if (tiket && (tiket.snOnt || "") !== inpSn.value && !inpSn.dataset.edited) {
+        inpSn.value = tiket.snOnt || "";
+      }
+    }
+  }
+
+  pasangInputSnOnt();
+  setInterval(pasangInputSnOnt, 400);
+})();
+   
   </script>
 </body>
 </html>
