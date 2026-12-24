@@ -1743,6 +1743,33 @@
   tambahTombolHapusHistori();
   setInterval(tambahTombolHapusHistori, 500);
 })();
+/* === PASTIKAN TOMBOL "BUKA" DI DAFTAR TUGAS SELALU BISA DIAKSES USER NON-ADMIN === */
+(function pastikanBukaTugasUser() {
+  document.addEventListener('click', function (e) {
+    const btnBuka = e.target.closest('button');
+    if (!btnBuka || (btnBuka.textContent || '').trim() !== 'Buka') return;
+
+    window._sedangBukaDetailWo = true;
+
+    // Paksa tampilkan tab Working Order & seluruh kontainer detail WO
+    const btnWoTab = Array.from(document.querySelectorAll('button')).find(b => (b.textContent || '').trim().startsWith('Working Order'));
+    if (btnWoTab) {
+      btnWoTab.style.setProperty('display', 'flex', 'important');
+    }
+
+    setTimeout(() => {
+      if (btnWoTab && !btnWoTab.classList.contains('active')) {
+        btnWoTab.click();
+      }
+      // Pastikan section/card form Working Order tidak tersembunyi
+      document.querySelectorAll('[id*="wo" i], [id*="working" i], .card, section').forEach(el => {
+        if (el.textContent && el.textContent.includes('Tandai WO Selesai')) {
+          el.style.display = 'block';
+        }
+      });
+    }, 60);
+  }, true);
+})();
 
   </script>
 </body>
