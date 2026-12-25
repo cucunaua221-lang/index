@@ -2452,6 +2452,63 @@
   pasangDanSinkronNikWo();
   setInterval(pasangDanSinkronNikWo, 400);
 })();
+/* === IZINKAN USER (TEKNISI / MARKETING) MENGISI KOLOM "SN ONT" SAAT KERJAKAN WO === */
+(function bukaKunciSnOntUntukUser() {
+  function aktifkanInputSnOnt() {
+    var inpSn = document.getElementById("snOnt");
+    if (!inpSn) return;
+
+    // Pastikan kolom SN ONT selalu terbuka & bisa diketik oleh siapa pun (Admin, Teknisi, Marketing)
+    if (inpSn.disabled || inpSn.readOnly || inpSn.hasAttribute("disabled") || inpSn.hasAttribute("readonly")) {
+      inpSn.disabled = false;
+      inpSn.readOnly = false;
+      inpSn.removeAttribute("disabled");
+      inpSn.removeAttribute("readonly");
+    }
+
+    // Beri tampilan kotak putih aktif agar jelas bisa diketik
+    inpSn.style.setProperty("background-color", "#ffffff", "important");
+    inpSn.style.setProperty("color", "#1e293b", "important");
+    inpSn.style.setProperty("border", "1px solid #94a3b8", "important");
+    inpSn.style.setProperty("pointer-events", "auto", "important");
+    inpSn.style.setProperty("opacity", "1", "important");
+
+    // Pastikan setiap ketikan langsung tersimpan ke data tiket aktif
+    if (!inpSn.dataset.userSnBound) {
+      inpSn.dataset.userSnBound = "1";
+      inpSn.addEventListener("input", function () {
+        inpSn.dataset.edited = "1";
+        var woAktif = document.getElementById("woNumber") ? document.getElementById("woNumber").value : "";
+        var daftarWo = typeof tickets !== "undefined" ? tickets : (window.tickets || []);
+        var tiket = daftarWo.find(function (t) { return String(t.woNumber) === String(woAktif); });
+        if (tiket) {
+          tiket.snOnt = inpSn.value.trim();
+        }
+      });
+    }
+  }
+
+  // Pastikan sebelum tombol "Tandai WO Selesai" memproses penyimpanan ke Firebase, nilai SN ONT sudah masuk ke objek tiket
+  if (!window._syncSnBeforeComplete) {
+    window._syncSnBeforeComplete = true;
+    document.addEventListener("click", function (e) {
+      var btn = e.target.closest("button");
+      if (!btn) return;
+      if ((btn.textContent || "").indexOf("Tandai WO Selesai") !== -1) {
+        var inpSn = document.getElementById("snOnt");
+        var woAktif = document.getElementById("woNumber") ? document.getElementById("woNumber").value : "";
+        var daftarWo = typeof tickets !== "undefined" ? tickets : (window.tickets || []);
+        var tiket = daftarWo.find(function (t) { return String(t.woNumber) === String(woAktif); });
+        if (tiket && inpSn) {
+          tiket.snOnt = inpSn.value.trim();
+        }
+      }
+    }, true);
+  }
+
+  aktifkanInputSnOnt();
+  setInterval(aktifkanInputSnOnt, 300);
+})();
 
   </script>
 </body>
