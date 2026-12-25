@@ -2064,11 +2064,14 @@
       var panah = document.getElementById("sidePanahWo");
       btnBuat.onclick = function (e) {
   e.stopPropagation();
-  var sedangTertutup = boxJenis.style.display === "none";
-  boxJenis.style.display = sedangTertutup ? "flex" : "none";
-  panah.textContent = sedangTertutup ? "▲" : "▼";
-  if (!sedangTertutup) {
+  var sedangTerbuka = panah.textContent.trim() === "▲";
+  if (sedangTerbuka) {
+    boxJenis.style.display = "none";
+    panah.textContent = "▼";
     aturTampilanSectionWo(false);
+  } else {
+    boxJenis.style.display = "flex";
+    panah.textContent = "▲";
   }
 };
 
