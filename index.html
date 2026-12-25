@@ -1949,21 +1949,21 @@
   geserJenisWoKeAtas();
   setInterval(geserJenisWoKeAtas, 500);
 })();
-/* === KEMAS FORM WORKING ORDER KE DALAM 1 PERINTAH "+ BUAT WO BARU" === */
-(function kemasFormWorkingOrder() {
+
+/* === MENU BERTINGKAT: WORKING ORDER -> + BUAT WO BARU -> WO MAINTENANCE / WO PSB === */
+(function kemasFormWorkingOrderBertingkat() {
   function initKemasanWo() {
     var secWo = document.getElementById("sectionWO");
     if (!secWo) return;
 
-    // Hapus kotak kemasan lama jika masih tertinggal
     var kotakLama = document.getElementById("woLauncherBox");
-    if (kotakLama && kotakLama.dataset.versi === "tunggal") return;
+    if (kotakLama && kotakLama.dataset.versi === "bertingkat") return;
     if (kotakLama) kotakLama.remove();
 
     var headerBar = secWo.firstElementChild;
     if (!headerBar) return;
 
-    // Gunakan formWrapper yang sudah ada atau buat baru
+    // Bungkus seluruh isi form ke dalam container
     var formWrapper = document.getElementById("woFormContainer");
     if (!formWrapper) {
       formWrapper = document.createElement("div");
@@ -1981,43 +1981,54 @@
     }
     formWrapper.style.display = "none";
 
-    // Sembunyikan tombol ganda (+ WO Maintenance & + WO PSB Baru) di header atas agar bersih
-    headerBar.querySelectorAll("button").forEach(function (b) {
-      var txt = (b.textContent || "").trim();
-      if (txt === "+ WO Maintenance" || txt === "+ WO PSB Baru") {
-        b.style.setProperty("display", "none", "important");
-      }
-    });
+    // Fungsi mengatur visibilitas tombol aksi di header atas (sembunyikan saat form tertutup, tampilkan saat form dibuka)
+    function aturTombolHeader(tampil) {
+      headerBar.querySelectorAll("button").forEach(function (b) {
+        var txt = (b.textContent || "").trim();
+        if (txt === "+ WO Maintenance" || txt === "+ WO PSB Baru") {
+          b.style.setProperty("display", "none", "important");
+        } else {
+          b.style.setProperty("display", tampil ? "inline-flex" : "none", "important");
+        }
+      });
+    }
+    aturTombolHeader(false);
 
-    // Buat tampilan awal dengan 1 tombol perintah "+ Buat WO Baru"
+    // Buat area bertingkat persis di bawah judul Working Order
     var launcher = document.createElement("div");
     launcher.id = "woLauncherBox";
-    launcher.dataset.versi = "tunggal";
-    launcher.style.cssText = "background:#f8fafc;border:1px dashed #cbd5e1;border-radius:12px;padding:32px 20px;margin-top:16px;text-align:center;";
+    launcher.dataset.versi = "bertingkat";
+    launcher.style.cssText = "margin-top:14px;padding:18px 20px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;";
     launcher.innerHTML = `
-      <div style="font-size:15.5px;font-weight:700;color:#1e293b;margin-bottom:6px;">
-        Working Order Baru
+      <div>
+        <button type="button" id="btnToggleBuatWoBaru" style="background:#2563eb;color:#ffffff;border:none;border-radius:8px;padding:10px 20px;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px;box-shadow:0 2px 6px rgba(37,99,235,0.25);">
+          <span>+ Buat WO Baru</span>
+          <span id="panahBuatWo" style="font-size:11px;">▼</span>
+        </button>
       </div>
-      <div style="font-size:13px;color:#64748b;max-width:440px;margin:0 auto 18px auto;line-height:1.5;">
-        Klik tombol di bawah untuk membuka formulir Working Order, memilih jenis layanan (PSB / Maintenance), dan menugaskan petugas lapangan.
+      <div id="subPilihanJenisWo" style="display:none;margin-top:14px;padding-top:14px;border-top:1px dashed #cbd5e1;gap:10px;flex-wrap:wrap;">
+        <button type="button" id="btnPilihWoMaintenance" style="background:#ffffff;color:#1e293b;border:1px solid #cbd5e1;border-radius:8px;padding:9px 18px;font-size:13.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+          🔧 WO Maintenance
+        </button>
+        <button type="button" id="btnPilihWoPsb" style="background:#0f172a;color:#ffffff;border:none;border-radius:8px;padding:9px 18px;font-size:13.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+          📡 WO PSB
+        </button>
       </div>
-      <button type="button" id="btnBukaFormWoTunggal" style="background:#2563eb;color:#ffffff;border:none;border-radius:8px;padding:11px 24px;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 2px 6px rgba(37,99,235,0.25);">
-        + Buat WO Baru
-      </button>
     `;
 
-    // Tambahkan tombol ringkas "✕ Tutup Form" di pojok kanan atas saat form dibuka
+    // Tombol ringkas "✕ Tutup Form" di pojok kanan atas form saat dibuka
     if (!document.getElementById("btnTutupFormWo")) {
       var topCloseBar = document.createElement("div");
-      topCloseBar.style.cssText = "display:flex;justify-content:flex-end;margin:8px 0 6px 0;";
+      topCloseBar.style.cssText = "display:flex;justify-content:flex-end;margin:10px 0 6px 0;";
       var btnTutupForm = document.createElement("button");
       btnTutupForm.type = "button";
       btnTutupForm.id = "btnTutupFormWo";
-      btnTutupForm.textContent = "✕ Tutup Form";
+      btnTutupForm.textContent = "✕ Tutup Form WO";
       btnTutupForm.style.cssText = "background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;border-radius:7px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;";
       btnTutupForm.onclick = function () {
         formWrapper.style.display = "none";
         launcher.style.display = "block";
+        aturTombolHeader(false);
       };
       topCloseBar.appendChild(btnTutupForm);
       formWrapper.insertBefore(topCloseBar, formWrapper.firstChild);
@@ -2025,18 +2036,40 @@
 
     secWo.insertBefore(launcher, formWrapper);
 
-    // 1 klik "+ Buat WO Baru" langsung membuka form & membuat nomor WO baru
-    document.getElementById("btnBukaFormWoTunggal").onclick = function () {
-      launcher.style.display = "none";
-      formWrapper.style.display = "block";
-      var btnAsli = Array.from(headerBar.querySelectorAll("button")).find(function (b) {
-        var t = (b.textContent || "").trim();
-        return t === "+ WO PSB Baru" || t === "+ WO Maintenance";
-      });
-      if (btnAsli) btnAsli.click();
+    // 1. Klik "+ Buat WO Baru" -> buka/tutup pilihan di bawahnya (WO Maintenance & WO PSB)
+    var btnUtama = document.getElementById("btnToggleBuatWoBaru");
+    var boxPilihan = document.getElementById("subPilihanJenisWo");
+    var panah = document.getElementById("panahBuatWo");
+
+    btnUtama.onclick = function () {
+      var sedangTutup = boxPilihan.style.display === "none";
+      boxPilihan.style.display = sedangTutup ? "flex" : "none";
+      panah.textContent = sedangTutup ? "▲" : "▼";
     };
 
-    // Otomatis buka form saat "Edit", "Buka", atau "Detail" diklik dari tabel
+    // 2. Fungsi membuka form sesuai pilihan (WO Maintenance atau WO PSB)
+    function bukaFormSesuaiJenis(teksTombolAsli) {
+      launcher.style.display = "none";
+      boxPilihan.style.display = "none";
+      panah.textContent = "▼";
+      formWrapper.style.display = "block";
+      aturTombolHeader(true);
+
+      var btnAsli = Array.from(headerBar.querySelectorAll("button")).find(function (b) {
+        return (b.textContent || "").trim() === teksTombolAsli;
+      });
+      if (btnAsli) btnAsli.click();
+    }
+
+    document.getElementById("btnPilihWoMaintenance").onclick = function () {
+      bukaFormSesuaiJenis("+ WO Maintenance");
+    };
+
+    document.getElementById("btnPilihWoPsb").onclick = function () {
+      bukaFormSesuaiJenis("+ WO PSB Baru");
+    };
+
+    // 3. Otomatis buka form saat "Edit", "Buka", atau "Detail" diklik dari tabel Daftar Tugas / Histori
     if (!window._woLauncherClickBound) {
       window._woLauncherClickBound = true;
       document.addEventListener("click", function (e) {
@@ -2048,6 +2081,7 @@
           var fBox = document.getElementById("woFormContainer");
           if (lBox) lBox.style.display = "none";
           if (fBox) fBox.style.display = "block";
+          aturTombolHeader(true);
         }
       }, true);
     }
@@ -2056,7 +2090,6 @@
   initKemasanWo();
   setInterval(initKemasanWo, 400);
 })();
-
 
   </script>
 </body>
