@@ -1950,21 +1950,32 @@
   setInterval(geserJenisWoKeAtas, 500);
 })();
 
-
-/* === SUB-MENU SIDEBAR KIRI BERTINGKAT: KLIK WORKING ORDER = RESET & BERSIH KEMBALI === */
+/* === SUB-MENU SIDEBAR KIRI BERTINGKAT: HALAMAN KANAN BERSIH TOTAL HINGGA JENIS WO DIPILIH === */
 (function sidebarMenuWoBertingkat() {
-  function aturTombolHeaderWo(tampil) {
+  function aturTampilanSectionWo(tampil) {
     var secWo = document.getElementById("sectionWO");
-    var headerBar = secWo ? secWo.firstElementChild : null;
-    if (!headerBar) return;
-    headerBar.querySelectorAll("button").forEach(function (b) {
-      var txt = (b.textContent || "").trim();
-      if (txt === "+ WO Maintenance" || txt === "+ WO PSB Baru") {
-        b.style.setProperty("display", "none", "important");
-      } else {
-        b.style.setProperty("display", tampil ? "inline-flex" : "none", "important");
-      }
-    });
+    if (!secWo) return;
+
+    // Sembunyikan/tampilkan kotak putih header "Working Order" dan seluruh card di dalamnya
+    secWo.style.setProperty("display", tampil ? "block" : "none", "important");
+
+    var headerBar = secWo.firstElementChild;
+    if (headerBar) {
+      headerBar.style.setProperty("display", tampil ? "flex" : "none", "important");
+      headerBar.querySelectorAll("button").forEach(function (b) {
+        var txt = (b.textContent || "").trim();
+        if (txt === "+ WO Maintenance" || txt === "+ WO PSB Baru") {
+          b.style.setProperty("display", "none", "important");
+        } else {
+          b.style.setProperty("display", tampil ? "inline-flex" : "none", "important");
+        }
+      });
+    }
+
+    var formWrap = document.getElementById("woFormContainer");
+    if (formWrap) {
+      formWrap.style.setProperty("display", tampil ? "block" : "none", "important");
+    }
   }
 
   function initSidebarTreeWo() {
@@ -1975,7 +1986,6 @@
     var secWo = document.getElementById("sectionWO");
     if (!tabWo || !secWo) return;
 
-    // 1. Bungkus isi form kanan jika belum terbungkus
     var headerBar = secWo.firstElementChild;
     var formWrapper = document.getElementById("woFormContainer");
     if (headerBar && !formWrapper) {
@@ -1992,9 +2002,9 @@
         formWrapper.appendChild(el);
       });
       secWo.appendChild(formWrapper);
+      aturTampilanSectionWo(false);
     }
 
-    // 2. Pasang sub-menu bertingkat di sidebar kiri tepat di bawah tombol "Working Order"
     if (!document.getElementById("sidebarSubWoContainer")) {
       var subContainer = document.createElement("div");
       subContainer.id = "sidebarSubWoContainer";
@@ -2024,23 +2034,23 @@
         b.onmouseleave = function () { b.style.background = "transparent"; b.style.color = id === "sideBtnBuatWoBaru" ? "#334155" : "#475569"; };
       });
 
-      // Klik "Working Order": bersihkan kembali form kanan & toggle buka/tutup "+ Buat WO Baru"
+      // Klik "Working Order": bersihkan total area kanan & toggle buka/tutup "+ Buat WO Baru"
       tabWo.addEventListener("click", function () {
         var fWrap = document.getElementById("woFormContainer");
         var boxJenis = document.getElementById("sideSubJenisWo");
         var panah = document.getElementById("sidePanahWo");
 
-        // Jika form kanan sedang terbuka, tutup kembali agar layar bersih seperti semula
+        setTimeout(function () {
+          aturTampilanSectionWo(false);
+        }, 10);
+
         if (fWrap && fWrap.style.display !== "none") {
-          fWrap.style.display = "none";
-          aturTombolHeaderWo(false);
           if (boxJenis) boxJenis.style.display = "none";
           if (panah) panah.textContent = "▼";
           subContainer.style.display = "none";
           return;
         }
 
-        // Toggle buka/tutup sub-menu "+ Buat WO Baru"
         var sedangTutup = subContainer.style.display === "none";
         subContainer.style.display = sedangTutup ? "flex" : "none";
         if (sedangTutup && boxJenis) {
@@ -2049,7 +2059,6 @@
         }
       });
 
-      // Klik "+ Buat WO Baru" -> buka/tutup pilihan "WO PSB" & "MAINTENANCE"
       var btnBuat = document.getElementById("sideBtnBuatWoBaru");
       var boxJenis = document.getElementById("sideSubJenisWo");
       var panah = document.getElementById("sidePanahWo");
@@ -2060,12 +2069,9 @@
         panah.textContent = tutup ? "▲" : "▼";
       };
 
-      // Klik "WO PSB" atau "MAINTENANCE" -> buka form kanan dengan jenis WO yang dipilih
       function bukaFormDariSidebar(teksTombolAsli) {
         if (typeof switchTab === "function") switchTab("wo");
-        var formWrap = document.getElementById("woFormContainer");
-        if (formWrap) formWrap.style.display = "block";
-        aturTombolHeaderWo(true);
+        aturTampilanSectionWo(true);
 
         var hBar = secWo.firstElementChild;
         if (hBar) {
@@ -2087,7 +2093,10 @@
       };
     }
 
-    // Sembunyikan sub-menu jika sidebar dilipat atau sedang berada di tab menu lain
+    if (formWrapper && formWrapper.style.display === "none") {
+      aturTampilanSectionWo(false);
+    }
+
     var appBox = document.getElementById("appHeaderBox");
     var subBox = document.getElementById("sidebarSubWoContainer");
     if (subBox) {
@@ -2096,11 +2105,6 @@
       }
     }
 
-    if (formWrapper && formWrapper.style.display === "none") {
-      aturTombolHeaderWo(false);
-    }
-
-    // Otomatis buka form kanan jika "Edit", "Buka", atau "Detail" diklik dari tabel Daftar Tugas / Histori
     if (!window._woSidebarClickBound) {
       window._woSidebarClickBound = true;
       document.addEventListener("click", function (e) {
@@ -2108,9 +2112,9 @@
         if (!btn) return;
         var t = (btn.textContent || "").trim();
         if (t === "Edit" || t === "Buka" || t === "Detail") {
-          var fBox = document.getElementById("woFormContainer");
-          if (fBox) fBox.style.display = "block";
-          aturTombolHeaderWo(true);
+          setTimeout(function () {
+            aturTampilanSectionWo(true);
+          }, 20);
         }
       }, true);
     }
