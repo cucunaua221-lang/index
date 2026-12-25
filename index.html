@@ -1950,24 +1950,98 @@
   setInterval(geserJenisWoKeAtas, 500);
 })();
 
-/* === MENU BERTINGKAT: WORKING ORDER -> + BUAT WO BARU -> WO MAINTENANCE / WO PSB === */
-(function kemasFormWorkingOrderBertingkat() {
-  function initKemasanWo() {
-    var secWo = document.getElementById("sectionWO");
-    if (!secWo) return;
-
+/* === SUB-MENU SIDEBAR KIRI BERTINGKAT: WORKING ORDER -> BUAT WO BARU -> WO PSB / MAINTENANCE === */
+(function sidebarMenuWoBertingkat() {
+  function initSidebarTreeWo() {
+    // Hapus kotak launcher lama di area kanan jika masih ada
     var kotakLama = document.getElementById("woLauncherBox");
-    if (kotakLama && kotakLama.dataset.versi === "bertingkat") return;
     if (kotakLama) kotakLama.remove();
 
-    var headerBar = secWo.firstElementChild;
-    if (!headerBar) return;
+    var tabWo = document.getElementById("tabBtnWO");
+    var secWo = document.getElementById("sectionWO");
+    if (!tabWo || !secWo) return;
 
-    // Bungkus seluruh isi form ke dalam container
+    // 1. Pasang struktur sub-menu di sidebar kiri tepat di bawah tombol "Working Order"
+    if (!document.getElementById("sidebarSubWoContainer")) {
+      var subContainer = document.createElement("div");
+      subContainer.id = "sidebarSubWoContainer";
+      subContainer.style.cssText = "display:none;flex-direction:column;gap:4px;padding-left:14px;margin:2px 0 6px 0;border-left:2px solid #e2e8f0;margin-left:14px;";
+
+      subContainer.innerHTML = `
+        <button type="button" id="sideBtnBuatWoBaru" style="display:flex;align-items:center;justify-content:space-between;width:100%;padding:8px 10px;border:none;border-radius:8px;background:transparent;color:#334155;font-size:13px;font-weight:600;cursor:pointer;text-align:left;">
+          <span>+ Buat WO Baru</span>
+          <span id="sidePanahWo" style="font-size:10px;color:#64748b;">▼</span>
+        </button>
+        <div id="sideSubJenisWo" style="display:none;flex-direction:column;gap:3px;padding-left:12px;margin-top:2px;">
+          <button type="button" id="sideBtnWoPsb" style="display:flex;align-items:center;gap:6px;width:100%;padding:7px 10px;border:none;border-radius:7px;background:transparent;color:#475569;font-size:12.5px;font-weight:500;cursor:pointer;text-align:left;">
+            <span>• WO PSB</span>
+          </button>
+          <button type="button" id="sideBtnWoMaint" style="display:flex;align-items:center;gap:6px;width:100%;padding:7px 10px;border:none;border-radius:7px;background:transparent;color:#475569;font-size:12.5px;font-weight:500;cursor:pointer;text-align:left;">
+            <span>• MAINTENANCE</span>
+          </button>
+        </div>
+      `;
+
+      tabWo.insertAdjacentElement("afterend", subContainer);
+
+      // Efek hover halus untuk sub-menu sidebar kiri
+      [ "sideBtnBuatWoBaru", "sideBtnWoPsb", "sideBtnWoMaint" ].forEach(function (id) {
+        var b = document.getElementById(id);
+        if (!b) return;
+        b.onmouseenter = function () { b.style.background = "#f1f5f9"; b.style.color = "#1e293b"; };
+        b.onmouseleave = function () { b.style.background = "transparent"; b.style.color = id === "sideBtnBuatWoBaru" ? "#334155" : "#475569"; };
+      });
+
+      // Klik "Working Order" -> munculkan sub-menu "Buat WO Baru" tepat di bawahnya
+      tabWo.addEventListener("click", function () {
+        subContainer.style.display = "flex";
+      });
+
+      // Klik "+ Buat WO Baru" -> buka/tutup pilihan "WO PSB" & "MAINTENANCE" di bawahnya
+      var btnBuat = document.getElementById("sideBtnBuatWoBaru");
+      var boxJenis = document.getElementById("sideSubJenisWo");
+      var panah = document.getElementById("sidePanahWo");
+      btnBuat.onclick = function (e) {
+        e.stopPropagation();
+        var tutup = boxJenis.style.display === "none";
+        boxJenis.style.display = tutup ? "flex" : "none";
+        panah.textContent = tutup ? "▲" : "▼";
+      };
+
+      // Fungsi saat "WO PSB" atau "MAINTENANCE" di sidebar kiri diklik
+      function bukaFormDariSidebar(teksTombolAsli) {
+        if (typeof switchTab === "function") switchTab("wo");
+        var formWrap = document.getElementById("woFormContainer");
+        if (formWrap) formWrap.style.display = "block";
+        aturTombolHeaderWo(true);
+
+        var headerBar = secWo.firstElementChild;
+        if (headerBar) {
+          var btnAsli = Array.from(headerBar.querySelectorAll("button")).find(function (b) {
+            return (b.textContent || "").trim() === teksTombolAsli;
+          });
+          if (btnAsli) btnAsli.click();
+        }
+      }
+
+      document.getElementById("sideBtnWoPsb").onclick = function (e) {
+        e.stopPropagation();
+        bukaFormDariSidebar("+ WO PSB Baru");
+      };
+
+      document.getElementById("sideBtnWoMaint").onclick = function (e) {
+        e.stopPropagation();
+        bukaFormDariSidebar("+ WO Maintenance");
+      };
+    }
+
+    // 2. Pastikan isi form kanan tetap terkemas rapi sebelum jenis WO dipilih (kecuali sedang membuka/edit tiket)
+    var headerBar = secWo.firstElementChild;
     var formWrapper = document.getElementById("woFormContainer");
-    if (!formWrapper) {
+    if (headerBar && !formWrapper) {
       formWrapper = document.createElement("div");
       formWrapper.id = "woFormContainer";
+      formWrapper.style.display = "none";
       var anakBawah = [];
       var node = headerBar.nextElementSibling;
       while (node) {
@@ -1979,10 +2053,9 @@
       });
       secWo.appendChild(formWrapper);
     }
-    formWrapper.style.display = "none";
 
-    // Fungsi mengatur visibilitas tombol aksi di header atas (sembunyikan saat form tertutup, tampilkan saat form dibuka)
-    function aturTombolHeader(tampil) {
+    function aturTombolHeaderWo(tampil) {
+      if (!headerBar) return;
       headerBar.querySelectorAll("button").forEach(function (b) {
         var txt = (b.textContent || "").trim();
         if (txt === "+ WO Maintenance" || txt === "+ WO PSB Baru") {
@@ -1992,103 +2065,40 @@
         }
       });
     }
-    aturTombolHeader(false);
 
-    // Buat area bertingkat persis di bawah judul Working Order
-    var launcher = document.createElement("div");
-    launcher.id = "woLauncherBox";
-    launcher.dataset.versi = "bertingkat";
-    launcher.style.cssText = "margin-top:14px;padding:18px 20px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;";
-    launcher.innerHTML = `
-      <div>
-        <button type="button" id="btnToggleBuatWoBaru" style="background:#2563eb;color:#ffffff;border:none;border-radius:8px;padding:10px 20px;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px;box-shadow:0 2px 6px rgba(37,99,235,0.25);">
-          <span>+ Buat WO Baru</span>
-          <span id="panahBuatWo" style="font-size:11px;">▼</span>
-        </button>
-      </div>
-      <div id="subPilihanJenisWo" style="display:none;margin-top:14px;padding-top:14px;border-top:1px dashed #cbd5e1;gap:10px;flex-wrap:wrap;">
-        <button type="button" id="btnPilihWoMaintenance" style="background:#ffffff;color:#1e293b;border:1px solid #cbd5e1;border-radius:8px;padding:9px 18px;font-size:13.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
-          🔧 WO Maintenance
-        </button>
-        <button type="button" id="btnPilihWoPsb" style="background:#0f172a;color:#ffffff;border:none;border-radius:8px;padding:9px 18px;font-size:13.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
-          📡 WO PSB
-        </button>
-      </div>
-    `;
-
-    // Tombol ringkas "✕ Tutup Form" di pojok kanan atas form saat dibuka
-    if (!document.getElementById("btnTutupFormWo")) {
-      var topCloseBar = document.createElement("div");
-      topCloseBar.style.cssText = "display:flex;justify-content:flex-end;margin:10px 0 6px 0;";
-      var btnTutupForm = document.createElement("button");
-      btnTutupForm.type = "button";
-      btnTutupForm.id = "btnTutupFormWo";
-      btnTutupForm.textContent = "✕ Tutup Form WO";
-      btnTutupForm.style.cssText = "background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;border-radius:7px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;";
-      btnTutupForm.onclick = function () {
-        formWrapper.style.display = "none";
-        launcher.style.display = "block";
-        aturTombolHeader(false);
-      };
-      topCloseBar.appendChild(btnTutupForm);
-      formWrapper.insertBefore(topCloseBar, formWrapper.firstChild);
+    // Jika sidebar kiri dilipat (collapsed) atau tab lain aktif, sesuaikan tampilan sub-menu
+    var appBox = document.getElementById("appHeaderBox");
+    var subBox = document.getElementById("sidebarSubWoContainer");
+    if (subBox) {
+      if (appBox && appBox.classList.contains("collapsed")) {
+        subBox.style.display = "none";
+      } else if (tabWo.classList.contains("active")) {
+        subBox.style.display = "flex";
+      }
     }
 
-    secWo.insertBefore(launcher, formWrapper);
-
-    // 1. Klik "+ Buat WO Baru" -> buka/tutup pilihan di bawahnya (WO Maintenance & WO PSB)
-    var btnUtama = document.getElementById("btnToggleBuatWoBaru");
-    var boxPilihan = document.getElementById("subPilihanJenisWo");
-    var panah = document.getElementById("panahBuatWo");
-
-    btnUtama.onclick = function () {
-      var sedangTutup = boxPilihan.style.display === "none";
-      boxPilihan.style.display = sedangTutup ? "flex" : "none";
-      panah.textContent = sedangTutup ? "▲" : "▼";
-    };
-
-    // 2. Fungsi membuka form sesuai pilihan (WO Maintenance atau WO PSB)
-    function bukaFormSesuaiJenis(teksTombolAsli) {
-      launcher.style.display = "none";
-      boxPilihan.style.display = "none";
-      panah.textContent = "▼";
-      formWrapper.style.display = "block";
-      aturTombolHeader(true);
-
-      var btnAsli = Array.from(headerBar.querySelectorAll("button")).find(function (b) {
-        return (b.textContent || "").trim() === teksTombolAsli;
-      });
-      if (btnAsli) btnAsli.click();
+    if (formWrapper && formWrapper.style.display === "none") {
+      aturTombolHeaderWo(false);
     }
 
-    document.getElementById("btnPilihWoMaintenance").onclick = function () {
-      bukaFormSesuaiJenis("+ WO Maintenance");
-    };
-
-    document.getElementById("btnPilihWoPsb").onclick = function () {
-      bukaFormSesuaiJenis("+ WO PSB Baru");
-    };
-
-    // 3. Otomatis buka form saat "Edit", "Buka", atau "Detail" diklik dari tabel Daftar Tugas / Histori
-    if (!window._woLauncherClickBound) {
-      window._woLauncherClickBound = true;
+    // Otomatis buka form kanan jika "Edit", "Buka", atau "Detail" diklik dari tabel
+    if (!window._woSidebarClickBound) {
+      window._woSidebarClickBound = true;
       document.addEventListener("click", function (e) {
         var btn = e.target.closest("button");
         if (!btn) return;
         var t = (btn.textContent || "").trim();
         if (t === "Edit" || t === "Buka" || t === "Detail") {
-          var lBox = document.getElementById("woLauncherBox");
           var fBox = document.getElementById("woFormContainer");
-          if (lBox) lBox.style.display = "none";
           if (fBox) fBox.style.display = "block";
-          aturTombolHeader(true);
+          aturTombolHeaderWo(true);
         }
       }, true);
     }
   }
 
-  initKemasanWo();
-  setInterval(initKemasanWo, 400);
+  initSidebarTreeWo();
+  setInterval(initSidebarTreeWo, 400);
 })();
 
   </script>
