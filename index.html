@@ -1916,6 +1916,39 @@
   pasangInputNik();
   setInterval(pasangInputNik, 500);
 })();
+/* === PINDAHKAN POSISI BARIS "JENIS WO" KE ATAS "ID PELANGGAN" === */
+(function pindahPosisiJenisWo() {
+  function geserJenisWoKeAtas() {
+    var secWo = document.getElementById("sectionWO");
+    if (!secWo || secWo.dataset.jenisWoMoved === "1") return;
+
+    var elJenis = document.getElementById("jenisWo") || secWo.querySelector("select");
+    var elIdPel = document.getElementById("idPelanggan") || Array.from(secWo.querySelectorAll("input")).find(function (inp) {
+      var baris = inp.closest("div, tr");
+      return baris && (baris.textContent || "").toUpperCase().indexOf("ID PELANGGAN") !== -1;
+    });
+
+    if (!elJenis || !elIdPel) return;
+
+    var barisJenis = elJenis.parentElement;
+    while (barisJenis && barisJenis.parentElement && (barisJenis.textContent || "").toUpperCase().indexOf("JENIS WO") === -1) {
+      barisJenis = barisJenis.parentElement;
+    }
+
+    var barisIdPel = elIdPel.parentElement;
+    while (barisIdPel && barisIdPel.parentElement && (barisIdPel.textContent || "").toUpperCase().indexOf("ID PELANGGAN") === -1) {
+      barisIdPel = barisIdPel.parentElement;
+    }
+
+    if (barisJenis && barisIdPel && barisJenis.parentElement === barisIdPel.parentElement) {
+      barisIdPel.parentElement.insertBefore(barisJenis, barisIdPel);
+      secWo.dataset.jenisWoMoved = "1";
+    }
+  }
+
+  geserJenisWoKeAtas();
+  setInterval(geserJenisWoKeAtas, 500);
+})();
   
   </script>
 </body>
