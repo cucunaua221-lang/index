@@ -2319,6 +2319,116 @@
   cekTombolAdmin();
   setInterval(cekTombolAdmin, 300);
 })();
+/* === TAMBAH KOLOM "NIK KTP :" DI RUANG KOSONG BAWAH "SELESAI WO :" (ADMIN & USER) === */
+(function tambahKolomNikKtpDiWo() {
+  function pasangDanSinkronNikWo() {
+    var secWo = document.getElementById("sectionWO");
+    if (!secWo) return;
+
+    // 1. Sisipkan baris "NIK KTP :" tepat di bawah baris "SELESAI WO :" (ruang kosong kolom kiri)
+    if (!document.getElementById("woNikKtp")) {
+      var barisSelesai = Array.from(secWo.querySelectorAll("div, tr")).find(function (el) {
+        var txt = (el.textContent || "").toUpperCase();
+        return txt.indexOf("SELESAI WO") !== -1 && el.querySelector("input");
+      });
+
+      if (barisSelesai && barisSelesai.parentElement) {
+        var barisNik = barisSelesai.cloneNode(true);
+        barisNik.id = "rowWoNikKtp";
+
+        // Ubah teks label menjadi "NIK KTP"
+        var walker = document.createTreeWalker(barisNik, NodeFilter.SHOW_TEXT, null, false);
+        var node;
+        while ((node = walker.nextNode())) {
+          if (node.nodeValue && node.nodeValue.toUpperCase().indexOf("SELESAI WO") !== -1) {
+            node.nodeValue = node.nodeValue.replace(/SELESAI WO/i, "NIK KTP");
+          }
+        }
+
+        // Atur elemen input di dalam baris baru menjadi input NIK KTP
+        var inpNik = barisNik.querySelector("input");
+        if (inpNik) {
+          inpNik.id = "woNikKtp";
+          inpNik.name = "woNikKtp";
+          inpNik.type = "text";
+          inpNik.inputMode = "numeric";
+          inpNik.maxLength = 16;
+          inpNik.value = "";
+          inpNik.placeholder = "Nomor NIK KTP (16 digit)...";
+          inpNik.readOnly = false;
+          inpNik.disabled = false;
+
+          // Simpan otomatis ke tiket aktif saat diketik/diubah
+          inpNik.addEventListener("input", function () {
+            inpNik.dataset.edited = "1";
+            var woAktif = document.getElementById("woNumber") ? document.getElementById("woNumber").value : "";
+            var daftarWo = typeof tickets !== "undefined" ? tickets : (window.tickets || []);
+            var tiket = daftarWo.find(function (t) { return String(t.woNumber) === String(woAktif); });
+            if (tiket) tiket.nikKtp = inpNik.value.trim();
+          });
+        }
+
+        barisSelesai.insertAdjacentElement("afterend", barisNik);
+      }
+    }
+
+    // 2. Pastikan isi NIK KTP ikut dimuat saat tiket WO dibuka oleh Admin maupun Teknisi/Marketing
+    var fieldNik = document.getElementById("woNikKtp");
+    var inpWo = document.getElementById("woNumber");
+    if (fieldNik && inpWo && inpWo.value && document.activeElement !== fieldNik) {
+      var daftarWo = typeof tickets !== "undefined" ? tickets : (window.tickets || []);
+      var tiket = daftarWo.find(function (t) { return String(t.woNumber) === String(inpWo.value); });
+      if (tiket) {
+        var nilaiNik = tiket.nikKtp || "";
+        // Jika belum ada di properti nikKtp terpisah, cek apakah tercatat di keterangan ("NIK: 3602...")
+        if (!nilaiNik && tiket.keterangan) {
+          var matchNik = String(tiket.keterangan).match(/NIK\s*:\s*(\d{16})/i);
+          if (matchNik) nilaiNik = matchNik[1];
+        }
+        if (fieldNik.dataset.lastWo !== String(inpWo.value)) {
+          fieldNik.dataset.lastWo = String(inpWo.value);
+          fieldNik.dataset.edited = "";
+          fieldNik.value = nilaiNik;
+        } else if (!fieldNik.dataset.edited && nilaiNik && fieldNik.value !== nilaiNik) {
+          fieldNik.value = nilaiNik;
+        }
+      }
+    }
+  }
+
+  // 3. Otomatis isi "woNikKtp" saat Admin memilih data dari dropdown "Ambil Data Otomatis PSB"
+  if (!window._nikPsbDropdownBound) {
+    window._nikPsbDropdownBound = true;
+    document.addEventListener("change", function (e) {
+      if (!e.target || e.target.id !== "selectPengajuanPsb") return;
+      var kodeDipilih = e.target.value;
+      if (!kodeDipilih) return;
+
+      var daftarWo = typeof tickets !== "undefined" ? tickets : (window.tickets || []);
+      var sumber = daftarWo.find(function (t) { return String(t.woNumber || t.id) === String(kodeDipilih); });
+      if (!sumber) return;
+
+      var nilaiNik = sumber.nikKtp || "";
+      if (!nilaiNik && sumber.keterangan) {
+        var matchNik = String(sumber.keterangan).match(/NIK\s*:\s*(\d{16})/i);
+        if (matchNik) nilaiNik = matchNik[1];
+      }
+
+      var fieldNik = document.getElementById("woNikKtp");
+      if (fieldNik) {
+        fieldNik.value = nilaiNik;
+        fieldNik.dataset.edited = "1";
+      }
+
+      var woAktif = document.getElementById("woNumber") ? document.getElementById("woNumber").value : "";
+      var tiketAktif = daftarWo.find(function (t) { return String(t.woNumber) === String(woAktif); });
+      if (tiketAktif) tiketAktif.nikKtp = nilaiNik;
+    }, true);
+  }
+
+  pasangDanSinkronNikWo();
+  setInterval(pasangDanSinkronNikWo, 400);
+})();
 
   </script>
 </body>
