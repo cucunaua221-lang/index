@@ -2298,6 +2298,27 @@
   pasangDropdownPengajuanPsb();
   setInterval(pasangDropdownPengajuanPsb, 600);
 })();
+/* === SEMBUNYIKAN TOMBOL "SIMPAN & TAG PETUGAS" & "HAPUS WO" UNTUK TEKNISI & MARKETING === */
+(function sembunyikanSimpanTagNonAdmin() {
+  function cekTombolAdmin() {
+    if (typeof currentUser === "undefined" || !currentUser) return;
+    var isAdmin = String(currentUser.role || "").toLowerCase() === "admin";
+    if (isAdmin) return;
+
+    var secWo = document.getElementById("sectionWO");
+    if (!secWo) return;
+
+    secWo.querySelectorAll("button").forEach(function (btn) {
+      var teks = (btn.textContent || "").trim();
+      if (teks.indexOf("Simpan & Tag Petugas") !== -1 || teks.indexOf("Hapus WO") !== -1) {
+        btn.style.setProperty("display", "none", "important");
+      }
+    });
+  }
+
+  cekTombolAdmin();
+  setInterval(cekTombolAdmin, 300);
+})();
 
   </script>
 </body>
