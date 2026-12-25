@@ -2064,43 +2064,60 @@
     var secWo = document.getElementById("sectionWO");
     if (!secWo || document.getElementById("woLauncherBox")) return;
 
-    var headerBar = secWo.firstElementChild;
-    if (!headerBar) return;
+    // Cari input nomor WO (#WO...) untuk menemukan awal area formulir
+    var inputWoNum = document.getElementById("woNumber") || secWo.querySelector("input");
+    if (!inputWoNum) return;
 
-    // Bungkus seluruh isi form ke dalam container
+    // Naik dari inputWoNum ke baris langsung di bawah secWo (atau card utama secWo)
+    var cardUtama = secWo.querySelector(".card") || secWo;
+    var barisAwalForm = inputWoNum;
+    while (barisAwalForm && barisAwalForm.parentElement !== cardUtama) {
+      barisAwalForm = barisAwalForm.parentElement;
+    }
+    if (!barisAwalForm) return;
+
+    // Bungkus mulai dari barisAwalForm sampai elemen terakhir di dalam cardUtama
     var formWrapper = document.createElement("div");
     formWrapper.id = "woFormContainer";
     formWrapper.style.display = "none";
 
-    var anakBawah = [];
-    var node = headerBar.nextElementSibling;
-    while (node) {
-      anakBawah.push(node);
-      node = node.nextElementSibling;
+    var targetNodes = [];
+    var curr = barisAwalForm;
+    while (curr) {
+      targetNodes.push(curr);
+      curr = curr.nextElementSibling;
     }
-    anakBawah.forEach(function (el) {
+    targetNodes.forEach(function (el) {
       formWrapper.appendChild(el);
     });
 
-    // Tampilan awal Working Order: cukup 1 instruksi & 1 tombol perintah "+ Buat WO Baru"
+    // Sembunyikan tombol ganda (+ WO Maintenance & + WO PSB Baru) di header atas agar tidak membingungkan
+    cardUtama.querySelectorAll("button").forEach(function (b) {
+      var txt = (b.textContent || "").trim();
+      if (txt === "+ WO Maintenance" || txt === "+ WO PSB Baru") {
+        b.style.setProperty("display", "none", "important");
+      }
+    });
+
+    // Buat kartu sambutan ringkas dengan 1 tombol "+ Buat WO Baru"
     var launcher = document.createElement("div");
     launcher.id = "woLauncherBox";
-    launcher.style.cssText = "background:#f8fafc;border:1px dashed #cbd5e1;border-radius:12px;padding:30px 20px;margin-top:14px;text-align:center;";
+    launcher.style.cssText = "background:#f8fafc;border:1px dashed #cbd5e1;border-radius:12px;padding:32px 20px;margin-top:16px;text-align:center;";
     launcher.innerHTML = `
-      <div style="font-size:15px;font-weight:700;color:#1e293b;margin-bottom:6px;">
-        Working Order Baru
+      <div style="font-size:15.5px;font-weight:700;color:#1e293b;margin-bottom:6px;">
+        Buat Working Order Baru
       </div>
-      <div style="font-size:13px;color:#64748b;max-width:460px;margin:0 auto 18px auto;line-height:1.5;">
-        Klik tombol di bawah untuk membuka formulir pendaftaran Working Order baru dan menugaskan petugas lapangan.
+      <div style="font-size:13px;color:#64748b;max-width:440px;margin:0 auto 18px auto;line-height:1.5;">
+        Klik tombol di bawah untuk membuka formulir Working Order, memilih jenis layanan (PSB / Maintenance), dan menugaskan petugas.
       </div>
-      <button type="button" id="btnBukaFormWoTunggal" style="background:#2563eb;color:#ffffff;border:none;border-radius:8px;padding:11px 22px;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 2px 6px rgba(37,99,235,0.25);">
+      <button type="button" id="btnBukaFormWoTunggal" style="background:#2563eb;color:#ffffff;border:none;border-radius:8px;padding:11px 24px;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 2px 6px rgba(37,99,235,0.25);">
         + Buat WO Baru
       </button>
     `;
 
-    // Tombol ringkas untuk menutup kembali form jika sudah selesai
+    // Tambahkan tombol ringkas "✕ Tutup Form" di pojok kanan atas saat form dibuka
     var topCloseBar = document.createElement("div");
-    topCloseBar.style.cssText = "display:flex;justify-content:flex-end;margin:10px 0 6px 0;";
+    topCloseBar.style.cssText = "display:flex;justify-content:flex-end;margin:8px 0 6px 0;";
     var btnTutupForm = document.createElement("button");
     btnTutupForm.type = "button";
     btnTutupForm.textContent = "✕ Tutup Form";
@@ -2112,30 +2129,21 @@
     topCloseBar.appendChild(btnTutupForm);
     formWrapper.insertBefore(topCloseBar, formWrapper.firstChild);
 
-    secWo.appendChild(launcher);
-    secWo.appendChild(formWrapper);
+    cardUtama.appendChild(launcher);
+    cardUtama.appendChild(formWrapper);
 
-    // 1 klik tombol "+ Buat WO Baru" langsung membuka form & membuat nomor WO baru
+    // 1 klik "+ Buat WO Baru" langsung membuka form & membuat nomor WO baru
     document.getElementById("btnBukaFormWoTunggal").onclick = function () {
       launcher.style.display = "none";
       formWrapper.style.display = "block";
-      var tombolAsli = Array.from(headerBar.querySelectorAll("button")).find(function (b) {
-        return (b.textContent || "").indexOf("WO PSB Baru") !== -1 || (b.textContent || "").indexOf("WO Maintenance") !== -1;
+      var btnAsli = Array.from(cardUtama.querySelectorAll("button")).find(function (b) {
+        var t = (b.textContent || "").trim();
+        return t === "+ WO PSB Baru" || t === "+ WO Maintenance";
       });
-      if (tombolAsli) tombolAsli.click();
+      if (btnAsli) btnAsli.click();
     };
 
-    // Jika tombol "+ WO Maintenance" / "+ WO PSB Baru" di atas atau "Edit"/"Buka" di tabel diklik, form otomatis terbuka
-    headerBar.querySelectorAll("button").forEach(function (btn) {
-      var txt = btn.textContent || "";
-      if (txt.indexOf("WO Maintenance") !== -1 || txt.indexOf("WO PSB Baru") !== -1) {
-        btn.addEventListener("click", function () {
-          launcher.style.display = "none";
-          formWrapper.style.display = "block";
-        });
-      }
-    });
-
+    // Jika "Edit", "Buka", atau "Detail" diklik dari tabel, otomatis buka form
     document.addEventListener("click", function (e) {
       var btn = e.target.closest("button");
       if (!btn) return;
@@ -2148,7 +2156,7 @@
   }
 
   initKemasanWo();
-  setInterval(initKemasanWo, 500);
+  setInterval(initKemasanWo, 400);
 })();
 
   </script>
