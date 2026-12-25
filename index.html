@@ -2149,6 +2149,123 @@
   initSidebarTreeWo();
   setInterval(initSidebarTreeWo, 400);
 })();
+/* === AMBIL DATA OTOMATIS DARI PENGAJUAN PSB DI DAFTAR TUGAS SAAT BUAT WO PSB === */
+(function autoIsiWoPsbDariDaftarTugas() {
+  function pasangDropdownPengajuanPsb() {
+    var secWo = document.getElementById("sectionWO");
+    var formWrap = document.getElementById("woFormContainer");
+    if (!secWo || !formWrap) return;
+
+    var selJenis = document.getElementById("jenisWo") || secWo.querySelector("select");
+    var jenisAktif = selJenis ? String(selJenis.value || "").toUpperCase() : "";
+    var isModePsb = jenisAktif.indexOf("PSB") !== -1;
+
+    var boxPilih = document.getElementById("boxAmbilDataPsb");
+    if (!boxPilih) {
+      boxPilih = document.createElement("div");
+      boxPilih.id = "boxAmbilDataPsb";
+      boxPilih.style.cssText = "display:none;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:12px 16px;margin:8px 0 14px 0;";
+      boxPilih.innerHTML = `
+        <label style="display:block;font-size:12.5px;font-weight:700;color:#1e40af;margin-bottom:6px;">
+          📥 Ambil Data Otomatis dari Pengajuan PSB (Marketing / Teknisi):
+        </label>
+        <select id="selectPengajuanPsb" style="width:100%;padding:9px 12px;border:1px solid #93c5fd;border-radius:8px;background:#ffffff;color:#1e293b;font-size:13.5px;font-weight:500;cursor:pointer;">
+          <option value="">-- Pilih Pengajuan PSB dari Daftar Tugas (atau isi manual di bawah) --</option>
+        </select>
+      `;
+
+      // Sisipkan tepat di atas kartu formulir utama di dalam woFormContainer
+      var targetCard = formWrap.querySelector(".card") || formWrap.firstElementChild;
+      if (targetCard) {
+        formWrap.insertBefore(boxPilih, targetCard);
+      } else {
+        formWrap.appendChild(boxPilih);
+      }
+
+      // Saat salah satu pengajuan PSB dipilih -> isi seluruh kolom form WO PSB otomatis
+      document.getElementById("selectPengajuanPsb").addEventListener("change", function () {
+        var kodeDipilih = this.value;
+        if (!kodeDipilih) return;
+
+        var daftarWo = typeof tickets !== "undefined" ? tickets : (window.tickets || []);
+        var sumber = daftarWo.find(function (t) {
+          return String(t.woNumber || t.id) === String(kodeDipilih);
+        });
+        if (!sumber) return;
+
+        var isi = function (id, val) {
+          var el = document.getElementById(id);
+          if (el) {
+            el.value = val || "";
+            el.dispatchEvent(new Event("input", { bubbles: true }));
+            el.dispatchEvent(new Event("change", { bubbles: true }));
+          }
+        };
+
+        isi("idPelanggan", sumber.idPelanggan || "");
+        isi("namaPelanggan", sumber.namaPelanggan || "");
+        isi("noInternet", sumber.noInternet || "");
+        isi("paket", sumber.paket || "");
+        isi("noHp", sumber.noHp || "");
+        isi("alamat", sumber.alamat || "");
+        isi("odp", sumber.odp || "");
+        isi("snOnt", sumber.snOnt || "");
+
+        // Gabungkan koordinat / NIK jika ada di data sumber
+        var ketLengkap = sumber.keterangan || "";
+        if (sumber.nikKtp && ketLengkap.indexOf(sumber.nikKtp) === -1) {
+          ketLengkap = "NIK: " + sumber.nikKtp + (ketLengkap ? " | " + ketLengkap : "");
+        }
+        isi("keterangan", ketLengkap);
+
+        // Salin foto KTP jika sebelumnya sudah diunggah oleh Marketing/Teknisi
+        if (sumber.ktpPhoto || sumber.fotoKtp) {
+          window.currentKtpData = sumber.ktpPhoto || sumber.fotoKtp;
+          var previewKtp = document.getElementById("ktpPreview") || document.querySelector("#sectionWO img");
+          if (previewKtp) {
+            previewKtp.src = window.currentKtpData;
+            previewKtp.style.display = "block";
+          }
+        }
+
+        if (typeof showToast === "function") {
+          showToast("Data PSB milik " + (sumber.namaPelanggan || kodeDipilih) + " berhasil dimuat otomatis!");
+        }
+      });
+    }
+
+    // Tampilkan kotak pilihan hanya saat mode WO PSB aktif
+    boxPilih.style.display = isModePsb ? "block" : "none";
+    if (!isModePsb) return;
+
+    // Perbarui isi daftar pilihan dari tiket PSB aktif di Daftar Tugas
+    var selectEl = document.getElementById("selectPengajuanPsb");
+    if (!selectEl || document.activeElement === selectEl) return;
+
+    var woAktifSekarang = document.getElementById("woNumber") ? document.getElementById("woNumber").value : "";
+    var daftarWo = typeof tickets !== "undefined" ? tickets : (window.tickets || []);
+    var daftarPsbAktif = daftarWo.filter(function (t) {
+      var jns = String(t.jenisWo || "").toUpperCase();
+      var st = String(t.status || "").toLowerCase();
+      return jns.indexOf("PSB") !== -1 && st !== "selesai" && String(t.woNumber) !== String(woAktifSekarang);
+    });
+
+    var nilaiSebelum = selectEl.value;
+    var htmlOpsi = '<option value="">-- Pilih Pengajuan PSB dari Daftar Tugas (' + daftarPsbAktif.length + ' tersedia) --</option>';
+    daftarPsbAktif.forEach(function (t) {
+      var label = "#" + (t.woNumber || "-") + " — " + (t.namaPelanggan || "Tanpa Nama") + (t.paket ? " (" + t.paket + ")" : "") + (t.alamat ? " - " + t.alamat : "");
+      htmlOpsi += '<option value="' + String(t.woNumber || t.id) + '">' + label + "</option>";
+    });
+
+    if (selectEl.innerHTML !== htmlOpsi) {
+      selectEl.innerHTML = htmlOpsi;
+      if (nilaiSebelum) selectEl.value = nilaiSebelum;
+    }
+  }
+
+  pasangDropdownPengajuanPsb();
+  setInterval(pasangDropdownPengajuanPsb, 600);
+})();
 
   </script>
 </body>
