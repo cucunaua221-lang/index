@@ -2150,18 +2150,26 @@
   setInterval(initSidebarTreeWo, 400);
 })();
 
-/* === AMBIL DATA OTOMATIS DARI PENGAJUAN PSB (TERMASUK FOTO KTP & KOORDINAT) === */
+
+/* === AMBIL DATA OTOMATIS DARI PENGAJUAN PSB (KHUSUS ADMIN SAJA) === */
 (function autoIsiWoPsbDariDaftarTugas() {
   function pasangDropdownPengajuanPsb() {
     var secWo = document.getElementById("sectionWO");
     var formWrap = document.getElementById("woFormContainer");
     if (!secWo || !formWrap) return;
 
+    // Pastikan hanya tampil untuk Admin, sembunyikan total bagi Teknisi & Marketing
+    var isAdminUser = typeof currentUser !== "undefined" && currentUser && String(currentUser.role || "").toLowerCase() === "admin";
+    var boxPilih = document.getElementById("boxAmbilDataPsb");
+    if (!isAdminUser) {
+      if (boxPilih) boxPilih.style.setProperty("display", "none", "important");
+      return;
+    }
+
     var selJenis = document.getElementById("jenisWo") || secWo.querySelector("select");
     var jenisAktif = selJenis ? String(selJenis.value || "").toUpperCase() : "";
     var isModePsb = jenisAktif.indexOf("PSB") !== -1;
 
-    var boxPilih = document.getElementById("boxAmbilDataPsb");
     if (!boxPilih) {
       boxPilih = document.createElement("div");
       boxPilih.id = "boxAmbilDataPsb";
@@ -2211,7 +2219,6 @@
         isi("snOnt", sumber.snOnt || "");
         isi("koordinat", sumber.koordinat || "");
 
-        // Jika koordinat tersimpan di dalam keterangan sumber, ekstrak ke kolom koordinat
         if (!sumber.koordinat && sumber.keterangan) {
           var matchMaps = sumber.keterangan.match(/https?:\/\/[^\s|]+|[-+]?\d{1,3}\.\d+,\s*[-+]?\d{1,3}\.\d+/);
           if (matchMaps) {
@@ -2219,23 +2226,19 @@
           }
         }
 
-        // Gabungkan NIK / keterangan sumber
         var ketLengkap = sumber.keterangan || "";
         if (sumber.nikKtp && ketLengkap.indexOf(sumber.nikKtp) === -1) {
           ketLengkap = "NIK: " + sumber.nikKtp + (ketLengkap ? " | " + ketLengkap : "");
         }
         isi("keterangan", ketLengkap);
 
-        // Ambil dan tampilkan Foto KTP dari berbagai kemungkinan nama properti gambar di data sumber
         var dataFotoKtp = sumber.ktpPhoto || sumber.fotoKtp || sumber.ktpImage || sumber.ktpData || sumber.ktp || "";
         if (dataFotoKtp) {
-          // Set ke variabel global yang dipakai aplikasi saat menyimpan WO
           window.currentKtpData = dataFotoKtp;
           window.ktpPhotoData = dataFotoKtp;
           window.uploadedKtpBase64 = dataFotoKtp;
           try { if (typeof currentKtpPhoto !== "undefined") currentKtpPhoto = dataFotoKtp; } catch (e) {}
 
-          // Simpan langsung ke objek tiket aktif yang sedang dibuat/diedit agar ikut tersimpan ke Firebase
           var woAktif = document.getElementById("woNumber") ? document.getElementById("woNumber").value : "";
           var tiketAktif = daftarWo.find(function (t) { return String(t.woNumber) === String(woAktif); });
           if (tiketAktif) {
@@ -2243,7 +2246,6 @@
             tiketAktif.fotoKtp = dataFotoKtp;
           }
 
-          // Render gambar langsung ke dalam kotak preview Foto KTP
           var kotakPreview = document.getElementById("ktpPreviewBox") || document.getElementById("woKtpPreview") || Array.from(secWo.querySelectorAll("div")).find(function (d) {
             return (d.textContent || "").indexOf("Belum ada Foto KTP diunggah") !== -1;
           });
