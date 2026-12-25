@@ -1844,7 +1844,79 @@
   pasangInputSnOnt();
   setInterval(pasangInputSnOnt, 400);
 })();
-   
+ /* === TAMBAH KOLOM "NOMOR NIK KTP" DI RUANG KOSONG SAMPING TITIK KOORDINAT (PSB) === */
+(function tambahKolomNikKtp() {
+  function pasangInputNik() {
+    if (document.getElementById("psbNikKtp")) return;
+
+    // Cari input "Titik Koordinat / Shareloc"
+    var inputKoord = Array.from(document.querySelectorAll("input")).find(function (el) {
+      return (el.placeholder || "").toLowerCase().indexOf("link google maps") !== -1;
+    });
+    if (!inputKoord) return;
+
+    // Naik ke pembungkus 1 kolom (label + input)
+    var kolomKoord = inputKoord.parentElement;
+    if (!kolomKoord || !kolomKoord.parentElement) return;
+
+    // Duplikasi struktur kolom agar bentuk, jarak, & gaya 100% seragam
+    var kolomNik = kolomKoord.cloneNode(true);
+    kolomNik.id = "colPsbNikKtp";
+
+    var labelNik = kolomNik.querySelector("label");
+    if (labelNik) {
+      labelNik.textContent = "Nomor NIK KTP";
+    }
+
+    var inputNik = kolomNik.querySelector("input");
+    if (inputNik) {
+      inputNik.id = "psbNikKtp";
+      inputNik.name = "psbNikKtp";
+      inputNik.type = "text";
+      inputNik.inputMode = "numeric";
+      inputNik.maxLength = 16;
+      inputNik.value = "";
+      inputNik.placeholder = "Contoh: 360201xxxxxxxxxx (16 digit)";
+    }
+
+    // Sisipkan tepat di samping kanan "Titik Koordinat / Shareloc"
+    kolomKoord.insertAdjacentElement("afterend", kolomNik);
+  }
+
+  // Simpan otomatis Nomor NIK KTP ke data tiket baru saat tombol "✓ Simpan & Ajukan Pemasangan Baru" diklik
+  document.addEventListener("click", function (e) {
+    var btnSimpanPsb = e.target.closest("button");
+    if (!btnSimpanPsb) return;
+    if ((btnSimpanPsb.textContent || "").indexOf("Simpan & Ajukan Pemasangan Baru") === -1) return;
+
+    var inpNik = document.getElementById("psbNikKtp");
+    var nilaiNik = inpNik ? inpNik.value.trim() : "";
+    if (!nilaiNik) return;
+
+    setTimeout(async function () {
+      var daftarWo = typeof tickets !== "undefined" ? tickets : (window.tickets || []);
+      if (!Array.isArray(daftarWo) || daftarWo.length === 0) return;
+
+      // Ambil tiket PSB terbaru yang baru saja dibuat
+      var tiketTerbaru = daftarWo[0];
+      if (tiketTerbaru && !tiketTerbaru.nikKtp) {
+        tiketTerbaru.nikKtp = nilaiNik;
+        if (tiketTerbaru.keterangan && tiketTerbaru.keterangan.indexOf("NIK:") === -1) {
+          tiketTerbaru.keterangan = "NIK: " + nilaiNik + " | " + tiketTerbaru.keterangan;
+        } else if (!tiketTerbaru.keterangan) {
+          tiketTerbaru.keterangan = "NIK: " + nilaiNik;
+        }
+        if (typeof pushToFirebase === "function") await pushToFirebase();
+        if (typeof renderTicketTable === "function") renderTicketTable();
+      }
+      if (inpNik) inpNik.value = "";
+    }, 150);
+  }, true);
+
+  pasangInputNik();
+  setInterval(pasangInputNik, 500);
+})();
+  
   </script>
 </body>
 </html>
