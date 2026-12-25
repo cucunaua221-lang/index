@@ -2509,6 +2509,60 @@
   aktifkanInputSnOnt();
   setInterval(aktifkanInputSnOnt, 300);
 })();
+/* === PASTIKAN TOMBOL "BUKA" LANGSUNG MEMBUKA DETAIL WO SEKETIKA TANPA PERLU REFRESH === */
+(function bukaWoInstanTanpaRefresh() {
+  if (window._bukaWoInstanBound) return;
+  window._bukaWoInstanBound = true;
+
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest("button");
+    if (!btn) return;
+
+    var teks = (btn.textContent || "").trim();
+    if (teks !== "Buka" && teks !== "Edit" && teks !== "Detail") return;
+
+    // 1. Segera tandai bahwa detail WO sedang dibuka agar tidak ditutup otomatis oleh script lain
+    window._woSedangDibuka = true;
+
+    // 2. Pastikan sectionWO, headerBar, dan woFormContainer langsung terbuka pada detik yang sama
+    var bukaPaksaTampilanWo = function () {
+      var secWo = document.getElementById("sectionWO");
+      if (!secWo) return;
+
+      secWo.style.setProperty("display", "block", "important");
+
+      var headerBar = secWo.firstElementChild;
+      if (headerBar) {
+        headerBar.style.setProperty("display", "flex", "important");
+      }
+
+      var formWrap = document.getElementById("woFormContainer");
+      if (formWrap) {
+        formWrap.style.setProperty("display", "block", "important");
+      }
+
+      // Sembunyikan section daftar tugas & histori agar halaman detail WO tampil penuh di atas
+      ["sectionTickets", "sectionHistory", "sectionCustomers", "sectionTeknisi"].forEach(function (idLain) {
+        var elLain = document.getElementById(idLain);
+        if (elLain) elLain.style.setProperty("display", "none", "important");
+      });
+
+      // Pastikan kolom SN ONT langsung aktif siap diisi
+      var inpSn = document.getElementById("snOnt");
+      if (inpSn) {
+        inpSn.disabled = false;
+        inpSn.readOnly = false;
+        inpSn.removeAttribute("disabled");
+        inpSn.removeAttribute("readonly");
+      }
+    };
+
+    // Jalankan seketika dan ulangi 2 kali dalam 150ms pertama untuk mengunci tampilan
+    bukaPaksaTampilanWo();
+    setTimeout(bukaPaksaTampilanWo, 30);
+    setTimeout(bukaPaksaTampilanWo, 120);
+  }, false);
+})();
 
   </script>
 </body>
