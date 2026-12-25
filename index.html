@@ -1950,13 +1950,15 @@
   setInterval(geserJenisWoKeAtas, 500);
 })();
 
-/* === SUB-MENU SIDEBAR KIRI BERTINGKAT: HALAMAN KANAN BERSIH TOTAL HINGGA JENIS WO DIPILIH === */
+/* === SUB-MENU SIDEBAR KIRI BERTINGKAT + KUNCI HALAMAN DETAIL WO AGAR TIDAK HILANG SAAT DIBUKA === */
 (function sidebarMenuWoBertingkat() {
+  window._woSedangDibuka = window._woSedangDibuka || false;
+
   function aturTampilanSectionWo(tampil) {
+    window._woSedangDibuka = !!tampil;
     var secWo = document.getElementById("sectionWO");
     if (!secWo) return;
 
-    // Sembunyikan/tampilkan kotak putih header "Working Order" dan seluruh card di dalamnya
     secWo.style.setProperty("display", tampil ? "block" : "none", "important");
 
     var headerBar = secWo.firstElementChild;
@@ -2002,7 +2004,9 @@
         formWrapper.appendChild(el);
       });
       secWo.appendChild(formWrapper);
-      aturTampilanSectionWo(false);
+      if (!window._woSedangDibuka) {
+        aturTampilanSectionWo(false);
+      }
     }
 
     if (!document.getElementById("sidebarSubWoContainer")) {
@@ -2036,7 +2040,6 @@
 
       // Klik "Working Order": bersihkan total area kanan & toggle buka/tutup "+ Buat WO Baru"
       tabWo.addEventListener("click", function () {
-        var fWrap = document.getElementById("woFormContainer");
         var boxJenis = document.getElementById("sideSubJenisWo");
         var panah = document.getElementById("sidePanahWo");
 
@@ -2044,7 +2047,7 @@
           aturTampilanSectionWo(false);
         }, 10);
 
-        if (fWrap && fWrap.style.display !== "none") {
+        if (window._woSedangDibuka) {
           if (boxJenis) boxJenis.style.display = "none";
           if (panah) panah.textContent = "▼";
           subContainer.style.display = "none";
@@ -2059,22 +2062,22 @@
         }
       });
 
+      // Klik "+ Buat WO Baru": jika panah dikembalikan ke bawah, tutup bersih form kanan
       var btnBuat = document.getElementById("sideBtnBuatWoBaru");
       var boxJenis = document.getElementById("sideSubJenisWo");
       var panah = document.getElementById("sidePanahWo");
       btnBuat.onclick = function (e) {
-  e.stopPropagation();
-  var sedangTerbuka = panah.textContent.trim() === "▲";
-  if (sedangTerbuka) {
-    boxJenis.style.display = "none";
-    panah.textContent = "▼";
-    aturTampilanSectionWo(false);
-  } else {
-    boxJenis.style.display = "flex";
-    panah.textContent = "▲";
-  }
-};
-
+        e.stopPropagation();
+        var sedangTerbuka = panah.textContent.trim() === "▲";
+        if (sedangTerbuka) {
+          boxJenis.style.display = "none";
+          panah.textContent = "▼";
+          aturTampilanSectionWo(false);
+        } else {
+          boxJenis.style.display = "flex";
+          panah.textContent = "▲";
+        }
+      };
 
       function bukaFormDariSidebar(teksTombolAsli) {
         if (typeof switchTab === "function") switchTab("wo");
@@ -2100,10 +2103,12 @@
       };
     }
 
-    if (formWrapper && formWrapper.style.display === "none") {
+    // Hanya sembunyikan sectionWO jika memang sedang TIDAK membuka detail/form WO
+    if (!window._woSedangDibuka && tabWo.classList.contains("active")) {
       aturTampilanSectionWo(false);
     }
 
+    // Sembunyikan sub-menu jika sidebar dilipat atau sedang berada di tab menu lain
     var appBox = document.getElementById("appHeaderBox");
     var subBox = document.getElementById("sidebarSubWoContainer");
     if (subBox) {
@@ -2112,6 +2117,18 @@
       }
     }
 
+    // Jika pindah ke tab menu lain (Daftar Tugas, Histori Selesai, Pelanggan, Teknisi), reset penanda _woSedangDibuka
+    ["tabBtnTickets", "tabBtnHistory", "tabBtnCustomers", "tabBtnTeknisi"].forEach(function (tabId) {
+      var tBtn = document.getElementById(tabId);
+      if (tBtn && !tBtn.dataset.woResetBound) {
+        tBtn.dataset.woResetBound = "1";
+        tBtn.addEventListener("click", function () {
+          window._woSedangDibuka = false;
+        });
+      }
+    });
+
+    // Otomatis buka dan kunci halaman detail WO saat "Edit", "Buka", atau "Detail" diklik oleh siapa pun (Admin/Teknisi/Marketing)
     if (!window._woSidebarClickBound) {
       window._woSidebarClickBound = true;
       document.addEventListener("click", function (e) {
@@ -2119,9 +2136,11 @@
         if (!btn) return;
         var t = (btn.textContent || "").trim();
         if (t === "Edit" || t === "Buka" || t === "Detail") {
+          window._woSedangDibuka = true;
+          aturTampilanSectionWo(true);
           setTimeout(function () {
             aturTampilanSectionWo(true);
-          }, 20);
+          }, 40);
         }
       }, true);
     }
