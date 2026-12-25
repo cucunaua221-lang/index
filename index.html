@@ -2063,11 +2063,15 @@
       var boxJenis = document.getElementById("sideSubJenisWo");
       var panah = document.getElementById("sidePanahWo");
       btnBuat.onclick = function (e) {
-        e.stopPropagation();
-        var tutup = boxJenis.style.display === "none";
-        boxJenis.style.display = tutup ? "flex" : "none";
-        panah.textContent = tutup ? "▲" : "▼";
-      };
+  e.stopPropagation();
+  var sedangTertutup = boxJenis.style.display === "none";
+  boxJenis.style.display = sedangTertutup ? "flex" : "none";
+  panah.textContent = sedangTertutup ? "▲" : "▼";
+  if (!sedangTertutup) {
+    aturTampilanSectionWo(false);
+  }
+};
+
 
       function bukaFormDariSidebar(teksTombolAsli) {
         if (typeof switchTab === "function") switchTab("wo");
