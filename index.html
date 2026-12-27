@@ -3095,6 +3095,56 @@
     jagaArsipSelesai();
   }, 2000);
 })();
+/* === PASTIKAN TOMBOL "HAPUS" DI HISTORI SELESAI LANGSUNG MENGHAPUS PERMANEN DARI FIREBASE === */
+(function perbaikiHapusHistoriSelesai() {
+  if (window._hapusHistoriFixed) return;
+  window._hapusHistoriFixed = true;
+  window._woDihapusManual = window._woDihapusManual || {};
+
+  document.addEventListener("click", async function (e) {
+    var btnHapus = e.target.closest("#sectionHistory button");
+    if (!btnHapus) return;
+
+    var teks = (btnHapus.textContent || "").trim();
+    if (teks !== "Hapus") return;
+
+    var baris = btnHapus.closest("tr");
+    if (!baris) return;
+
+    var matchKode = (baris.textContent || "").match(/#?([A-Za-z0-9_-]*WO\d+|#[A-Za-z0-9_-]+)/i);
+    var kodeBersih = matchKode ? matchKode[0].replace("#", "").trim() : "";
+    if (!kodeBersih) return;
+
+    // Tandai sebagai dihapus manual agar tidak dipulihkan ulang oleh pelindung anti-timpa
+    window._woDihapusManual[kodeBersih] = true;
+    window._woDihapusManual["#" + kodeBersih] = true;
+
+    // Hapus juga dari memori arsip sesi (_arsipTiketSelesai)
+    if (Array.isArray(window._arsipTiketSelesai)) {
+      window._arsipTiketSelesai = window._arsipTiketSelesai.filter(function (t) {
+        return String(t.woNumber || t.id).replace("#", "").trim() !== kodeBersih;
+      });
+    }
+
+    // Pastikan terhapus dari array utama tickets dan langsung tersimpan ke Firebase
+    setTimeout(async function () {
+      var daftarWo = typeof tickets !== "undefined" ? tickets : (window.tickets || []);
+      if (Array.isArray(daftarWo)) {
+        var idx = daftarWo.findIndex(function (t) {
+          return String(t.woNumber || t.id).replace("#", "").trim() === kodeBersih;
+        });
+        if (idx !== -1) {
+          daftarWo.splice(idx, 1);
+          if (typeof pushToFirebase === "function") await pushToFirebase();
+          if (typeof renderHistoryTable === "function") renderHistoryTable();
+          if (typeof renderTicketTable === "function") renderTicketTable();
+          if (typeof renderAll === "function") renderAll();
+          if (typeof updateBadges === "function") updateBadges();
+        }
+      }
+    }, 80);
+  }, true);
+})();
 
   </script>
 </body>
