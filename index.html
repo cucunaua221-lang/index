@@ -2563,6 +2563,77 @@
     setTimeout(bukaPaksaTampilanWo, 120);
   }, false);
 })();
+/* === KUNCI SELURUH KOLOM UNTUK USER NON-ADMIN SETELAH WO SELESAI === */
+(function kunciKolomSetelahWoSelesai() {
+  function terapkanKunciJikaSelesai() {
+    var secWo = document.getElementById("sectionWO");
+    if (!secWo) return;
+
+    var woAktif = document.getElementById("woNumber") ? document.getElementById("woNumber").value.trim() : "";
+    var daftarWo = typeof tickets !== "undefined" ? tickets : (window.tickets || []);
+    var tiket = daftarWo.find(function (t) {
+      return String(t.woNumber || t.id).replace("#", "").trim() === woAktif.replace("#", "").trim();
+    });
+
+    // Jika tiket baru belum disimpan (tidak ada di daftarWo), pastikan NIK KTP & SN ONT kosong bersih
+    if (!tiket && woAktif && window._lastClearedNewWo !== woAktif) {
+      window._lastClearedNewWo = woAktif;
+      var fNik = document.getElementById("woNikKtp");
+      var fSn = document.getElementById("snOnt");
+      if (fNik) { fNik.value = ""; fNik.dataset.edited = ""; }
+      if (fSn) { fSn.value = ""; fSn.dataset.edited = ""; }
+    }
+
+    // Cek apakah status WO sudah "Selesai" (baik dari data tiket maupun lencana status di layar)
+    var teksStatusLayar = (secWo.innerText || "");
+    var sudahSelesai = (tiket && String(tiket.status || "").toLowerCase() === "selesai") ||
+                       /\bSelesai\b/.test(teksStatusLayar) && tiket && String(tiket.status || "").toLowerCase() !== "proses";
+
+    if (typeof currentUser === "undefined" || !currentUser) return;
+    var isAdmin = String(currentUser.role || "").toLowerCase() === "admin";
+    if (isAdmin) return;
+
+    // Untuk user non-Admin (Teknisi & Marketing):
+    // Jika WO sudah Selesai -> kunci SEMUA input, select, textarea, dan tombol upload/selesai
+    if (sudahSelesai) {
+      secWo.querySelectorAll("input, select, textarea").forEach(function (el) {
+        if (el.id === "woNumber") return;
+        el.disabled = true;
+        el.readOnly = true;
+        el.setAttribute("disabled", "disabled");
+        el.setAttribute("readonly", "readonly");
+        el.style.setProperty("background-color", "#e2e8f0", "important");
+        el.style.setProperty("color", "#475569", "important");
+        el.style.setProperty("pointer-events", "none", "important");
+        el.style.setProperty("cursor", "not-allowed", "important");
+      });
+
+      // Sembunyikan tombol "✓ Tandai WO Selesai" agar tidak bisa diklik ulang
+      secWo.querySelectorAll("button").forEach(function (btn) {
+        var txt = (btn.textContent || "").trim();
+        if (txt.indexOf("Tandai WO Selesai") !== -1) {
+          btn.style.setProperty("display", "none", "important");
+        }
+      });
+    }
+  }
+
+  // Langsung kunci seketika saat tombol "✓ Tandai WO Selesai" diklik oleh user non-Admin
+  if (!window._lockOnCompleteBound) {
+    window._lockOnCompleteBound = true;
+    document.addEventListener("click", function (e) {
+      var btn = e.target.closest("button");
+      if (!btn) return;
+      if ((btn.textContent || "").indexOf("Tandai WO Selesai") !== -1) {
+        setTimeout(terapkanKunciJikaSelesai, 100);
+        setTimeout(terapkanKunciJikaSelesai, 400);
+      }
+    }, false);
+  }
+
+  terapkanKunciJikaSelesai();
+  setInterval(terapkanKunciJikaSelesai, 300);
+})();
 
   </script>
 </body>
