@@ -2707,6 +2707,235 @@
     }, true);
   }
 })();
+/* === MENU "REQUEST PSB (N)" DI SIDEBAR ADMIN & PISAHKAN DARI DAFTAR TUGAS === */
+(function tambahMenuRequestPsbAdmin() {
+  function isPengajuanRequestBaru(t) {
+    if (!t) return false;
+    var jns = String(t.jenisWo || "").toUpperCase();
+    var st = String(t.status || "").toLowerCase();
+    var belumDiTag = !Array.isArray(t.assignedTo) || t.assignedTo.length === 0;
+    return jns.indexOf("PSB") !== -1 && st !== "selesai" && belumDiTag;
+  }
+
+  function renderIsiTabelRequest() {
+    var tbody = document.getElementById("tbodyRequestPsb");
+    if (!tbody) return;
+
+    var daftarWo = typeof tickets !== "undefined" ? tickets : (window.tickets || []);
+    var listReq = daftarWo.filter(isPengajuanRequestBaru);
+
+    if (listReq.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;color:#64748b;">Belum ada request pendaftaran pelanggan baru.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = listReq.map(function (t) {
+      var noWo = String(t.woNumber || t.id || "-");
+      var tgl = String(t.pembuatanWo || t.tanggal || "-");
+      var nama = String(t.namaPelanggan || "-");
+      var paket = String(t.paket || "-");
+      var hp = String(t.noHp || "-");
+      var alamat = String(t.alamat || "-");
+      var nik = t.nikKtp ? " | NIK: " + t.nikKtp : "";
+      var adaKtp = (t.ktpPhoto || t.fotoKtp || t.ktpImage || t.ktpData || t.ktp)
+        ? '<span style="background:#dcfce7;color:#166534;padding:2px 7px;border-radius:6px;font-size:11px;font-weight:600;margin-left:6px;">Foto KTP ✓</span>'
+        : "";
+
+      return `
+        <tr style="border-bottom:1px solid #f1f5f9;">
+          <td style="padding:12px 10px;">
+            <div style="font-weight:700;color:#1e293b;">#${noWo} <span style="background:#dbeafe;color:#1d4ed8;padding:2px 7px;border-radius:6px;font-size:11px;">PSB</span></div>
+            <div style="font-size:11.5px;color:#64748b;margin-top:2px;">${tgl}</div>
+          </td>
+          <td style="padding:12px 10px;">
+            <div style="font-weight:600;color:#1e293b;">${nama}${adaKtp}</div>
+            <div style="font-size:12px;color:#64748b;">Paket: ${paket} • HP: ${hp}${nik}</div>
+          </td>
+          <td style="padding:12px 10px;color:#334155;font-size:13px;">${alamat}</td>
+          <td style="padding:12px 10px;">
+            <span style="background:#fef3c7;color:#92400e;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;">Menunggu WO</span>
+          </td>
+          <td style="padding:12px 10px;white-space:nowrap;">
+            <button type="button" class="btn-proses-req" data-wo="${noWo}" style="background:#2563eb;color:#ffffff;border:none;border-radius:6px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;margin-right:6px;">Proses WO</button>
+            <button type="button" class="btn-hapus-req" data-wo="${noWo}" style="background:#dc2626;color:#ffffff;border:none;border-radius:6px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;">Hapus</button>
+          </td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  function sinkronMenuDanDaftarTugas() {
+    var isAdmin = typeof currentUser !== "undefined" && currentUser && String(currentUser.role || "").toLowerCase() === "admin";
+    var tabTickets = document.getElementById("tabBtnTickets");
+    if (!tabTickets) return;
+
+    var daftarWo = typeof tickets !== "undefined" ? tickets : (window.tickets || []);
+    var jmlRequest = daftarWo.filter(isPengajuanRequestBaru).length;
+
+    // 1. Pasang tombol menu "Request PSB (N)" tepat di bawah "Daftar Tugas" (khusus Admin)
+    var btnReq = document.getElementById("tabBtnRequestPsb");
+    if (!btnReq && isAdmin) {
+      btnReq = document.createElement("button");
+      btnReq.type = "button";
+      btnReq.id = "tabBtnRequestPsb";
+      btnReq.className = tabTickets.className;
+      btnReq.style.cssText = tabTickets.style.cssText;
+      btnReq.textContent = "Request PSB (" + jmlRequest + ")";
+      tabTickets.insertAdjacentElement("afterend", btnReq);
+
+      // Buat halaman/section Request PSB di area konten utama
+      var secTickets = document.getElementById("sectionTickets");
+      if (secTickets && !document.getElementById("sectionRequestPsb")) {
+        var secReq = document.createElement("div");
+        secReq.id = "sectionRequestPsb";
+        secReq.style.cssText = "display:none;background:#ffffff;border-radius:14px;padding:22px;box-shadow:0 1px 3px rgba(0,0,0,0.06);border:1px solid #e2e8f0;";
+        secReq.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
+            <h3 style="margin:0;font-size:17px;font-weight:700;color:#1e293b;">Request Pendaftaran Pelanggan Baru (PSB)</h3>
+            <span style="font-size:12.5px;color:#64748b;">Klik <b>Proses WO</b> untuk langsung membuat WO PSB & men-tag petugas</span>
+          </div>
+          <div style="overflow-x:auto;">
+            <table style="width:100%;border-collapse:collapse;text-align:left;font-size:13.5px;">
+              <thead>
+                <tr style="background:#f8fafc;border-bottom:1px solid #e2e8f0;color:#475569;font-size:12.5px;">
+                  <th style="padding:11px 10px;">No. Request & Tgl</th>
+                  <th style="padding:11px 10px;">Calon Pelanggan</th>
+                  <th style="padding:11px 10px;">Alamat Pemasangan</th>
+                  <th style="padding:11px 10px;">Status</th>
+                  <th style="padding:11px 10px;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyRequestPsb"></tbody>
+            </table>
+          </div>
+        `;
+        secTickets.insertAdjacentElement("afterend", secReq);
+      }
+
+      btnReq.addEventListener("click", function () {
+        // Nonaktifkan active pada tombol menu lain & sembunyikan section lain
+        document.querySelectorAll("#appHeaderBox .nav-buttons-row button").forEach(function (b) {
+          b.classList.remove("active");
+        });
+        btnReq.classList.add("active");
+
+        ["sectionWO", "sectionTickets", "sectionHistory", "sectionCustomers", "sectionTeknisi"].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) el.style.setProperty("display", "none", "important");
+        });
+        window._woSedangDibuka = false;
+
+        var secReqBox = document.getElementById("sectionRequestPsb");
+        if (secReqBox) secReqBox.style.setProperty("display", "block", "important");
+        renderIsiTabelRequest();
+      });
+    }
+
+    if (btnReq) {
+      btnReq.style.setProperty("display", isAdmin ? "flex" : "none", "important");
+      var teksBaru = "Request PSB (" + jmlRequest + ")";
+      if (btnReq.textContent !== teksBaru) btnReq.textContent = teksBaru;
+    }
+
+    // Jika menu lain diklik, pastikan sectionRequestPsb ikut tertutup & active dicabut
+    ["tabBtnWO", "tabBtnTickets", "tabBtnHistory", "tabBtnCustomers", "tabBtnTeknisi"].forEach(function (tabId) {
+      var tBtn = document.getElementById(tabId);
+      if (tBtn && !tBtn.dataset.reqHideBound) {
+        tBtn.dataset.reqHideBound = "1";
+        tBtn.addEventListener("click", function () {
+          var bReq = document.getElementById("tabBtnRequestPsb");
+          var sReq = document.getElementById("sectionRequestPsb");
+          if (bReq) bReq.classList.remove("active");
+          if (sReq) sReq.style.setProperty("display", "none", "important");
+        });
+      }
+    });
+
+    // 2. Pada Daftar Tugas Admin: sembunyikan baris pengajuan PSB baru yang belum di-tag petugas & perbarui angka Daftar Tugas
+    if (isAdmin) {
+      var secTickets = document.getElementById("sectionTickets");
+      var jumlahTugasResmi = daftarWo.filter(function (t) {
+        return String(t.status || "").toLowerCase() !== "selesai" && !isPengajuanRequestBaru(t);
+      }).length;
+
+      var teksTugas = "Daftar Tugas (" + jumlahTugasResmi + ")";
+      if (tabTickets.textContent !== teksTugas) {
+        tabTickets.textContent = teksTugas;
+      }
+
+      if (secTickets) {
+        var kodeRequestSet = new Set(
+          daftarWo.filter(isPengajuanRequestBaru).map(function (t) {
+            return "#" + String(t.woNumber || t.id).replace("#", "").trim();
+          })
+        );
+
+        secTickets.querySelectorAll("tbody tr").forEach(function (tr) {
+          var matchKode = (tr.firstElementChild ? tr.firstElementChild.textContent : "").match(/#WO\d+/);
+          if (matchKode && kodeRequestSet.has(matchKode[0])) {
+            tr.style.display = "none";
+          }
+        });
+      }
+
+      var secReqBox = document.getElementById("sectionRequestPsb");
+      if (secReqBox && secReqBox.style.display !== "none") {
+        renderIsiTabelRequest();
+      }
+    }
+  }
+
+  // 3. Tangani tombol "Proses WO" & "Hapus" di dalam halaman Request PSB
+  if (!window._reqPsbActionBound) {
+    window._reqPsbActionBound = true;
+    document.addEventListener("click", async function (e) {
+      var btnProses = e.target.closest(".btn-proses-req");
+      if (btnProses) {
+        var woKode = btnProses.getAttribute("data-wo");
+        var sReq = document.getElementById("sectionRequestPsb");
+        var bReq = document.getElementById("tabBtnRequestPsb");
+        if (sReq) sReq.style.setProperty("display", "none", "important");
+        if (bReq) bReq.classList.remove("active");
+
+        // Buka form WO PSB baru dan otomatis tarik data request tersebut
+        var btnSidePsb = document.getElementById("sideBtnWoPsb");
+        if (btnSidePsb) btnSidePsb.click();
+
+        setTimeout(function () {
+          var selPsb = document.getElementById("selectPengajuanPsb");
+          if (selPsb) {
+            selPsb.value = woKode;
+            selPsb.dispatchEvent(new Event("change", { bubbles: true }));
+          }
+        }, 120);
+        return;
+      }
+
+      var btnHapus = e.target.closest(".btn-hapus-req");
+      if (btnHapus) {
+        var woHapus = btnHapus.getAttribute("data-wo");
+        if (!confirm("Yakin ingin menghapus request #" + woHapus + "?")) return;
+
+        var daftarWo = typeof tickets !== "undefined" ? tickets : (window.tickets || []);
+        var idx = daftarWo.findIndex(function (t) {
+          return String(t.woNumber || t.id).replace("#", "").trim() === String(woHapus).trim();
+        });
+        if (idx !== -1) {
+          daftarWo.splice(idx, 1);
+          if (typeof pushToFirebase === "function") await pushToFirebase();
+          if (typeof renderTicketTable === "function") renderTicketTable();
+          if (typeof renderAll === "function") renderAll();
+          if (typeof updateBadges === "function") updateBadges();
+          renderIsiTabelRequest();
+          if (typeof showToast === "function") showToast("Request #" + woHapus + " dihapus.");
+        }
+      }
+    }, true);
+  }
+
+  sinkronMenuDanDaftarTugas();
+  setInterval(sinkronMenuDanDaftarTugas, 400);
+})();
 
   </script>
 </body>
