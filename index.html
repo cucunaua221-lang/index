@@ -2963,6 +2963,93 @@
   sinkronMenuDanDaftarTugas();
   setInterval(sinkronMenuDanDaftarTugas, 400);
 })();
+/* === PENGAMAN ANTI-TIMPA DATA FIREBASE & TOMBOL BACKUP 1-KLIK DI SIDEBAR ADMIN === */
+(function pengamanDanBackupFirebase() {
+  // 1. Pasang tombol "Backup Data" di sidebar kiri khusus Admin (di atas tombol Refresh)
+  function pasangTombolBackupAdmin() {
+    var isAdmin = typeof currentUser !== "undefined" && currentUser && String(currentUser.role || "").toLowerCase() === "admin";
+    if (!isAdmin || document.getElementById("btnBackupPortalAdmin")) return;
+
+    var btnRefresh = Array.from(document.querySelectorAll("#appHeaderBox button")).find(function (b) {
+      return (b.textContent || "").indexOf("Refresh") !== -1;
+    });
+    if (!btnRefresh) return;
+
+    var btnBackup = document.createElement("button");
+    btnBackup.type = "button";
+    btnBackup.id = "btnBackupPortalAdmin";
+    btnBackup.className = btnRefresh.className;
+    btnBackup.style.cssText = btnRefresh.style.cssText;
+    btnBackup.innerHTML = "📥 Backup Data";
+
+    btnBackup.onclick = function () {
+      var dataBackup = {
+        exportedAt: new Date().toISOString(),
+        tickets: typeof tickets !== "undefined" ? tickets : (window.tickets || []),
+        users: typeof users !== "undefined" ? users : (window.users || []),
+        customers: typeof customers !== "undefined" ? customers : (window.customers || [])
+      };
+      var blob = new Blob([JSON.stringify(dataBackup, null, 2)], { type: "application/json" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      var tgl = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = "backup-tenjolink-" + tgl + ".json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      if (typeof showToast === "function") showToast("Cadangan data berhasil diunduh!");
+    };
+
+    btnRefresh.insertAdjacentElement("beforebegin", btnBackup);
+  }
+
+  // 2. Lindungi pushToFirebase agar selalu menggabungkan (merge) tiket "Selesai" dari server sebelum menulis
+  if (typeof window.pushToFirebase === "function" && !window._pushProtected) {
+    window._pushProtected = true;
+    var originalPush = window.pushToFirebase;
+
+    window.pushToFirebase = async function () {
+      try {
+        // Jika ada salinan cadangan tiket selesai di memori sesi ini, pastikan tidak hilang
+        var listSekarang = typeof tickets !== "undefined" ? tickets : (window.tickets || []);
+        if (Array.isArray(listSekarang) && Array.isArray(window._arsipTiketSelesai)) {
+          var kodeSekarang = new Set(listSekarang.map(function (t) { return String(t.woNumber || t.id); }));
+          window._arsipTiketSelesai.forEach(function (tLama) {
+            var kode = String(tLama.woNumber || tLama.id);
+            if (!kodeSekarang.has(kode) && !window._woDihapusManual?.[kode]) {
+              listSekarang.push(tLama);
+            }
+          });
+        }
+      } catch (e) {}
+      return await originalPush.apply(this, arguments);
+    };
+  }
+
+  // Catat arsip tiket selesai secara otomatis di memori selama sesi berjalan
+  function jagaArsipSelesai() {
+    var list = typeof tickets !== "undefined" ? tickets : (window.tickets || []);
+    if (!Array.isArray(list)) return;
+    window._arsipTiketSelesai = window._arsipTiketSelesai || [];
+    list.forEach(function (t) {
+      var st = String(t.status || "").toLowerCase();
+      if (st === "selesai" && !window._woDihapusManual?.[String(t.woNumber || t.id)]) {
+        var idx = window._arsipTiketSelesai.findIndex(function (x) { return String(x.woNumber || x.id) === String(t.woNumber || t.id); });
+        if (idx === -1) window._arsipTiketSelesai.push(JSON.parse(JSON.stringify(t)));
+        else window._arsipTiketSelesai[idx] = JSON.parse(JSON.stringify(t));
+      }
+    });
+  }
+
+  pasangTombolBackupAdmin();
+  jagaArsipSelesai();
+  setInterval(function () {
+    pasangTombolBackupAdmin();
+    jagaArsipSelesai();
+  }, 600);
+})();
 
   </script>
 </body>
