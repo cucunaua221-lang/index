@@ -2708,7 +2708,8 @@
   }
 })();
 
-/* === MENU "REQUEST PSB (N)" DI ATAS "DAFTAR TUGAS" & TAMPILKAN PENUH TUGAS YANG SUDAH DI-TAG === */
+
+/* === MENU "REQUEST PSB (N)" & PERLINDUNGAN PENUH HISTORI SELESAI === */
 (function tambahMenuRequestPsbAdmin() {
   function punyaPetugasDiTag(t) {
     if (!t) return false;
@@ -2721,11 +2722,16 @@
     return false;
   }
 
-  function isPengajuanRequestBaru(t) {
+  function isTiketSelesai(t) {
     if (!t) return false;
+    var st = String(t.status || "").trim().toLowerCase();
+    return st === "selesai" || st === "done" || st === "completed" || !!(t.completedAt || t.selesaiOleh);
+  }
+
+  function isPengajuanRequestBaru(t) {
+    if (!t || isTiketSelesai(t)) return false;
     var jns = String(t.jenisWo || "").toUpperCase();
-    var st = String(t.status || "").toLowerCase();
-    return jns.indexOf("PSB") !== -1 && st !== "selesai" && !punyaPetugasDiTag(t);
+    return jns.indexOf("PSB") !== -1 && !punyaPetugasDiTag(t);
   }
 
   function renderIsiTabelRequest() {
@@ -2783,7 +2789,7 @@
     var daftarWo = typeof tickets !== "undefined" ? tickets : (window.tickets || []);
     var jmlRequest = daftarWo.filter(isPengajuanRequestBaru).length;
 
-    // 1. Pasang tombol menu "Request PSB (N)" TEPAT DI ATAS "Daftar Tugas" (sehingga Daftar Tugas berada di bawah Request PSB & di atas Histori Selesai)
+    // 1. Pasang tombol menu "Request PSB (N)" TEPAT DI ATAS "Daftar Tugas" (khusus Admin)
     var btnReq = document.getElementById("tabBtnRequestPsb");
     if (!btnReq && isAdmin) {
       btnReq = document.createElement("button");
@@ -2842,7 +2848,6 @@
 
     if (btnReq) {
       btnReq.style.setProperty("display", isAdmin ? "flex" : "none", "important");
-      // Pastikan posisi Request PSB selalu tepat di atas Daftar Tugas
       if (btnReq.nextElementSibling !== tabTickets) {
         tabTickets.insertAdjacentElement("beforebegin", btnReq);
       }
@@ -2850,7 +2855,6 @@
       if (btnReq.textContent !== teksBaru) btnReq.textContent = teksBaru;
     }
 
-    // Jika menu lain diklik, pastikan sectionRequestPsb ikut tertutup & active dicabut
     ["tabBtnWO", "tabBtnTickets", "tabBtnHistory", "tabBtnCustomers", "tabBtnTeknisi"].forEach(function (tabId) {
       var tBtn = document.getElementById(tabId);
       if (tBtn && !tBtn.dataset.reqHideBound) {
@@ -2864,11 +2868,19 @@
       }
     });
 
-    // 2. Pada Daftar Tugas Admin: tampilkan penuh semua tugas yang sudah di-tag petugas & sembunyikan hanya request PSB yang belum di-tag
+    // 2. Pastikan tab Histori Selesai selalu menampilkan seluruh tiket yang sudah selesai tanpa tersembunyi
+    var secHistory = document.getElementById("sectionHistory");
+    if (secHistory) {
+      secHistory.querySelectorAll("tbody tr").forEach(function (tr) {
+        if (tr.style.display === "none") tr.style.display = "";
+      });
+    }
+
+    // 3. Pada Daftar Tugas Admin: tampilkan semua tugas yang sudah di-tag & sembunyikan hanya request PSB baru yang belum di-tag
     if (isAdmin) {
       var secTickets = document.getElementById("sectionTickets");
       var jumlahTugasResmi = daftarWo.filter(function (t) {
-        return String(t.status || "").toLowerCase() !== "selesai" && !isPengajuanRequestBaru(t);
+        return !isTiketSelesai(t) && !isPengajuanRequestBaru(t);
       }).length;
 
       var teksTugas = "Daftar Tugas (" + jumlahTugasResmi + ")";
@@ -2900,7 +2912,7 @@
     }
   }
 
-  // 3. Tangani tombol "Proses WO" & "Hapus" di dalam halaman Request PSB
+  // 4. Tangani tombol "Proses WO" & "Hapus" di dalam halaman Request PSB (tanpa pernah menyentuh tiket Selesai)
   if (!window._reqPsbActionBound) {
     window._reqPsbActionBound = true;
     document.addEventListener("click", async function (e) {
@@ -2932,12 +2944,13 @@
 
         var daftarWo = typeof tickets !== "undefined" ? tickets : (window.tickets || []);
         var idx = daftarWo.findIndex(function (t) {
-          return String(t.woNumber || t.id).replace("#", "").trim() === String(woHapus).trim();
+          return !isTiketSelesai(t) && String(t.woNumber || t.id).replace("#", "").trim() === String(woHapus).trim();
         });
         if (idx !== -1) {
           daftarWo.splice(idx, 1);
           if (typeof pushToFirebase === "function") await pushToFirebase();
           if (typeof renderTicketTable === "function") renderTicketTable();
+          if (typeof renderHistoryTable === "function") renderHistoryTable();
           if (typeof renderAll === "function") renderAll();
           if (typeof updateBadges === "function") updateBadges();
           renderIsiTabelRequest();
