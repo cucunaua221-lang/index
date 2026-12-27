@@ -2452,124 +2452,32 @@
   pasangDanSinkronNikWo();
   setInterval(pasangDanSinkronNikWo, 400);
 })();
-/* === IZINKAN USER (TEKNISI / MARKETING) MENGISI KOLOM "SN ONT" SAAT KERJAKAN WO === */
-(function bukaKunciSnOntUntukUser() {
-  function aktifkanInputSnOnt() {
-    var inpSn = document.getElementById("snOnt");
-    if (!inpSn) return;
-
-    // Pastikan kolom SN ONT selalu terbuka & bisa diketik oleh siapa pun (Admin, Teknisi, Marketing)
-    if (inpSn.disabled || inpSn.readOnly || inpSn.hasAttribute("disabled") || inpSn.hasAttribute("readonly")) {
-      inpSn.disabled = false;
-      inpSn.readOnly = false;
-      inpSn.removeAttribute("disabled");
-      inpSn.removeAttribute("readonly");
-    }
-
-    // Beri tampilan kotak putih aktif agar jelas bisa diketik
-    inpSn.style.setProperty("background-color", "#ffffff", "important");
-    inpSn.style.setProperty("color", "#1e293b", "important");
-    inpSn.style.setProperty("border", "1px solid #94a3b8", "important");
-    inpSn.style.setProperty("pointer-events", "auto", "important");
-    inpSn.style.setProperty("opacity", "1", "important");
-
-    // Pastikan setiap ketikan langsung tersimpan ke data tiket aktif
-    if (!inpSn.dataset.userSnBound) {
-      inpSn.dataset.userSnBound = "1";
-      inpSn.addEventListener("input", function () {
-        inpSn.dataset.edited = "1";
-        var woAktif = document.getElementById("woNumber") ? document.getElementById("woNumber").value : "";
-        var daftarWo = typeof tickets !== "undefined" ? tickets : (window.tickets || []);
-        var tiket = daftarWo.find(function (t) { return String(t.woNumber) === String(woAktif); });
-        if (tiket) {
-          tiket.snOnt = inpSn.value.trim();
-        }
-      });
-    }
-  }
-
-  // Pastikan sebelum tombol "Tandai WO Selesai" memproses penyimpanan ke Firebase, nilai SN ONT sudah masuk ke objek tiket
-  if (!window._syncSnBeforeComplete) {
-    window._syncSnBeforeComplete = true;
-    document.addEventListener("click", function (e) {
-      var btn = e.target.closest("button");
-      if (!btn) return;
-      if ((btn.textContent || "").indexOf("Tandai WO Selesai") !== -1) {
-        var inpSn = document.getElementById("snOnt");
-        var woAktif = document.getElementById("woNumber") ? document.getElementById("woNumber").value : "";
-        var daftarWo = typeof tickets !== "undefined" ? tickets : (window.tickets || []);
-        var tiket = daftarWo.find(function (t) { return String(t.woNumber) === String(woAktif); });
-        if (tiket && inpSn) {
-          tiket.snOnt = inpSn.value.trim();
-        }
-      }
-    }, true);
-  }
-
-  aktifkanInputSnOnt();
-  setInterval(aktifkanInputSnOnt, 300);
-})();
-/* === PASTIKAN TOMBOL "BUKA" LANGSUNG MEMBUKA DETAIL WO SEKETIKA TANPA PERLU REFRESH === */
-(function bukaWoInstanTanpaRefresh() {
-  if (window._bukaWoInstanBound) return;
-  window._bukaWoInstanBound = true;
-
-  document.addEventListener("click", function (e) {
-    var btn = e.target.closest("button");
-    if (!btn) return;
-
-    var teks = (btn.textContent || "").trim();
-    if (teks !== "Buka" && teks !== "Edit" && teks !== "Detail") return;
-
-    // 1. Segera tandai bahwa detail WO sedang dibuka agar tidak ditutup otomatis oleh script lain
-    window._woSedangDibuka = true;
-
-    // 2. Pastikan sectionWO, headerBar, dan woFormContainer langsung terbuka pada detik yang sama
-    var bukaPaksaTampilanWo = function () {
-      var secWo = document.getElementById("sectionWO");
-      if (!secWo) return;
-
-      secWo.style.setProperty("display", "block", "important");
-
-      var headerBar = secWo.firstElementChild;
-      if (headerBar) {
-        headerBar.style.setProperty("display", "flex", "important");
-      }
-
-      var formWrap = document.getElementById("woFormContainer");
-      if (formWrap) {
-        formWrap.style.setProperty("display", "block", "important");
-      }
-
-      // Sembunyikan section daftar tugas & histori agar halaman detail WO tampil penuh di atas
-      ["sectionTickets", "sectionHistory", "sectionCustomers", "sectionTeknisi"].forEach(function (idLain) {
-        var elLain = document.getElementById(idLain);
-        if (elLain) elLain.style.setProperty("display", "none", "important");
-      });
-
-      // Pastikan kolom SN ONT langsung aktif siap diisi
-      var inpSn = document.getElementById("snOnt");
-      if (inpSn) {
-        inpSn.disabled = false;
-        inpSn.readOnly = false;
-        inpSn.removeAttribute("disabled");
-        inpSn.removeAttribute("readonly");
-      }
-    };
-
-    // Jalankan seketika dan ulangi 2 kali dalam 150ms pertama untuk mengunci tampilan
-    bukaPaksaTampilanWo();
-    setTimeout(bukaPaksaTampilanWo, 30);
-    setTimeout(bukaPaksaTampilanWo, 120);
-  }, false);
-})();
-
-/* === KUNCI SELURUH KOLOM & UBAH WARNA JADI ABU-ABU SETELAH WO SELESAI === */
-(function kunciKolomSetelahWoSelesaiStabil() {
-  if (!document.getElementById("styleLockWoSelesai")) {
+/* === KONTROL TERPADU SN ONT, HASIL REDAMAN, & KUNCI SETELAH WO SELESAI (100% DIAM TANPA KEDIP) === */
+(function kontrolTerpaduStatusWo() {
+  if (!document.getElementById("styleTerpaduWoStatus")) {
     var st = document.createElement("style");
-    st.id = "styleLockWoSelesai";
+    st.id = "styleTerpaduWoStatus";
     st.textContent = `
+      /* Mode Proses: SN ONT putih aktif siap diisi */
+      #sectionWO:not(.wo-locked-selesai) #snOnt {
+        background-color: #ffffff !important;
+        color: #1e293b !important;
+        border: 1px solid #94a3b8 !important;
+        pointer-events: auto !important;
+        cursor: text !important;
+        opacity: 1 !important;
+      }
+      /* Mode Selesai (User Non-Admin): Semua kolom terkunci abu-abu seragam & tombol selesai hilang */
+      #sectionWO.wo-locked-selesai input:not(#woNumber),
+      #sectionWO.wo-locked-selesai select,
+      #sectionWO.wo-locked-selesai textarea {
+        background-color: #e2e8f0 !important;
+        color: #475569 !important;
+        border: 1px solid #cbd5e1 !important;
+        pointer-events: none !important;
+        cursor: not-allowed !important;
+        opacity: 1 !important;
+      }
       #sectionWO.wo-locked-selesai .btn-complete-hidden {
         display: none !important;
       }
@@ -2577,7 +2485,7 @@
     document.head.appendChild(st);
   }
 
-  function terapkanStatusKunciWo() {
+  function sinkronStatusWo() {
     var secWo = document.getElementById("sectionWO");
     if (!secWo) return;
 
@@ -2587,7 +2495,7 @@
       return String(t.woNumber || t.id).replace("#", "").trim() === woAktif.replace("#", "").trim();
     });
 
-    // Bersihkan sisa isian NIK KTP & SN ONT jika membuka form WO baru yang belum tersimpan
+    // Bersihkan sisa NIK KTP & SN ONT saat buka form WO baru
     if (!tiket && woAktif && window._lastClearedNewWo !== woAktif) {
       window._lastClearedNewWo = woAktif;
       var fNik = document.getElementById("woNikKtp");
@@ -2596,7 +2504,20 @@
       if (fSn) { fSn.value = ""; fSn.dataset.edited = ""; }
     }
 
-    // Cek status selesai dari data tiket resmi maupun terisinya tanggal SELESAI WO (bukan "-")
+    // Pastikan input SN ONT selalu menyimpan ketikan ke tiket aktif
+    var inpSn = document.getElementById("snOnt");
+    if (inpSn && !inpSn.dataset.userSnBound) {
+      inpSn.dataset.userSnBound = "1";
+      inpSn.addEventListener("input", function () {
+        inpSn.dataset.edited = "1";
+        var woNow = document.getElementById("woNumber") ? document.getElementById("woNumber").value : "";
+        var list = typeof tickets !== "undefined" ? tickets : (window.tickets || []);
+        var tAktif = list.find(function (t) { return String(t.woNumber) === String(woNow); });
+        if (tAktif) tAktif.snOnt = inpSn.value.trim();
+      });
+    }
+
+    // Deteksi apakah status tiket sudah resmi Selesai
     var elSelesaiWo = Array.from(secWo.querySelectorAll("input")).find(function (inp) {
       var baris = inp.closest("div, tr");
       return baris && (baris.textContent || "").toUpperCase().indexOf("SELESAI WO") !== -1;
@@ -2611,19 +2532,10 @@
       if (!secWo.classList.contains("wo-locked-selesai")) {
         secWo.classList.add("wo-locked-selesai");
       }
-      // Ubah langsung warna seluruh kolom input menjadi abu-abu terkunci (#e2e8f0) seperti kolom atasnya
       secWo.querySelectorAll("input, select, textarea").forEach(function (el) {
         if (el.id === "woNumber") return;
-        el.disabled = true;
-        el.readOnly = true;
-        el.setAttribute("disabled", "disabled");
-        el.setAttribute("readonly", "readonly");
-        el.style.setProperty("background-color", "#e2e8f0", "important");
-        el.style.setProperty("color", "#475569", "important");
-        el.style.setProperty("border", "1px solid #cbd5e1", "important");
-        el.style.setProperty("pointer-events", "none", "important");
-        el.style.setProperty("cursor", "not-allowed", "important");
-        el.style.setProperty("opacity", "1", "important");
+        if (!el.disabled) el.disabled = true;
+        if (!el.readOnly) el.readOnly = true;
       });
       secWo.querySelectorAll("button").forEach(function (btn) {
         var txt = (btn.textContent || "").trim();
@@ -2639,39 +2551,47 @@
         btn.classList.remove("btn-complete-hidden");
       });
 
-      // Saat status masih Proses, pastikan SN ONT, Hasil Redaman OPM, & Catatan Teknis berwarna putih aktif siap diisi
-      var inpSn = document.getElementById("snOnt");
-      if (inpSn) {
+      // Buka kunci SN ONT, Hasil Redaman OPM, & Catatan Teknis saat status masih Proses
+      if (inpSn && (inpSn.disabled || inpSn.readOnly)) {
         inpSn.disabled = false;
         inpSn.readOnly = false;
         inpSn.removeAttribute("disabled");
         inpSn.removeAttribute("readonly");
-        inpSn.style.setProperty("background-color", "#ffffff", "important");
-        inpSn.style.setProperty("color", "#1e293b", "important");
-        inpSn.style.setProperty("pointer-events", "auto", "important");
-        inpSn.style.setProperty("cursor", "text", "important");
       }
-
       var boxLaporan = Array.from(secWo.querySelectorAll("div")).find(function (d) {
         return (d.textContent || "").indexOf("Laporan Penyelesaian Teknisi") !== -1 && d.querySelectorAll("input, textarea").length >= 2;
       });
       if (boxLaporan) {
         boxLaporan.querySelectorAll("input, textarea").forEach(function (inp) {
-          inp.disabled = false;
-          inp.readOnly = false;
-          inp.removeAttribute("disabled");
-          inp.removeAttribute("readonly");
-          inp.style.setProperty("background-color", "#ffffff", "important");
-          inp.style.setProperty("color", "#1e293b", "important");
-          inp.style.setProperty("pointer-events", "auto", "important");
-          inp.style.setProperty("cursor", "text", "important");
+          if (inp.disabled || inp.readOnly) {
+            inp.disabled = false;
+            inp.readOnly = false;
+            inp.removeAttribute("disabled");
+            inp.removeAttribute("readonly");
+          }
         });
       }
     }
   }
 
-  terapkanStatusKunciWo();
-  setInterval(terapkanStatusKunciWo, 250);
+  // Sinkronkan nilai SN ONT sebelum tombol "Tandai WO Selesai" memproses penyimpanan
+  if (!window._syncSnBeforeComplete) {
+    window._syncSnBeforeComplete = true;
+    document.addEventListener("click", function (e) {
+      var btn = e.target.closest("button");
+      if (!btn) return;
+      if ((btn.textContent || "").indexOf("Tandai WO Selesai") !== -1) {
+        var inpSn = document.getElementById("snOnt");
+        var woAktif = document.getElementById("woNumber") ? document.getElementById("woNumber").value : "";
+        var daftarWo = typeof tickets !== "undefined" ? tickets : (window.tickets || []);
+        var tiket = daftarWo.find(function (t) { return String(t.woNumber) === String(woAktif); });
+        if (tiket && inpSn) tiket.snOnt = inpSn.value.trim();
+      }
+    }, true);
+  }
+
+  sinkronStatusWo();
+  setInterval(sinkronStatusWo, 300);
 })();
 
   </script>
