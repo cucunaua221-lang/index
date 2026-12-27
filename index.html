@@ -2963,56 +2963,103 @@
   sinkronMenuDanDaftarTugas();
   setInterval(sinkronMenuDanDaftarTugas, 400);
 })();
-/* === PENGAMAN ANTI-TIMPA DATA FIREBASE & TOMBOL BACKUP 1-KLIK DI SIDEBAR ADMIN === */
-(function pengamanDanBackupFirebase() {
-  // 1. Pasang tombol "Backup Data" di sidebar kiri khusus Admin (di atas tombol Refresh)
-  function pasangTombolBackupAdmin() {
-    var isAdmin = typeof currentUser !== "undefined" && currentUser && String(currentUser.role || "").toLowerCase() === "admin";
-    if (!isAdmin || document.getElementById("btnBackupPortalAdmin")) return;
 
-    var btnRefresh = Array.from(document.querySelectorAll("#appHeaderBox button")).find(function (b) {
-      return (b.textContent || "").indexOf("Refresh") !== -1;
-    });
-    if (!btnRefresh) return;
+/* === AUTO-BACKUP OTOMATIS HARIAN & SAAT WO SELESAI (KHUSUS ADMIN) + ANTI-TIMPA FIREBASE === */
+(function autoBackupDanPengamanFirebase() {
+  function unduhFileBackupOtomatis(labelTambahan) {
+    var daftarWo = typeof tickets !== "undefined" ? tickets : (window.tickets || []);
+    var daftarUser = typeof users !== "undefined" ? users : (window.users || []);
+    var daftarCust = typeof customers !== "undefined" ? customers : (window.customers || []);
 
-    var btnBackup = document.createElement("button");
-    btnBackup.type = "button";
-    btnBackup.id = "btnBackupPortalAdmin";
-    btnBackup.className = btnRefresh.className;
-    btnBackup.style.cssText = btnRefresh.style.cssText;
-    btnBackup.innerHTML = "📥 Backup Data";
+    // Jangan mengunduh jika data belum selesai dimuat dari Firebase
+    if ((!Array.isArray(daftarWo) || daftarWo.length === 0) && (!Array.isArray(daftarUser) || daftarUser.length === 0)) {
+      return false;
+    }
 
-    btnBackup.onclick = function () {
-      var dataBackup = {
-        exportedAt: new Date().toISOString(),
-        tickets: typeof tickets !== "undefined" ? tickets : (window.tickets || []),
-        users: typeof users !== "undefined" ? users : (window.users || []),
-        customers: typeof customers !== "undefined" ? customers : (window.customers || [])
-      };
-      var blob = new Blob([JSON.stringify(dataBackup, null, 2)], { type: "application/json" });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement("a");
-      var tgl = new Date().toISOString().slice(0, 10);
-      a.href = url;
-      a.download = "backup-tenjolink-" + tgl + ".json";
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      if (typeof showToast === "function") showToast("Cadangan data berhasil diunduh!");
+    var dataBackup = {
+      exportedAt: new Date().toISOString(),
+      tickets: daftarWo,
+      users: daftarUser,
+      customers: daftarCust
     };
 
-    btnRefresh.insertAdjacentElement("beforebegin", btnBackup);
+    var blob = new Blob([JSON.stringify(dataBackup, null, 2)], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    var tgl = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = "auto-backup-tenjolink-" + tgl + (labelTambahan ? "-" + labelTambahan : "") + ".json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    return true;
   }
 
-  // 2. Lindungi pushToFirebase agar selalu menggabungkan (merge) tiket "Selesai" dari server sebelum menulis
+  function jalankanAutoBackupAdmin() {
+    var isAdmin = typeof currentUser !== "undefined" && currentUser && String(currentUser.role || "").toLowerCase() === "admin";
+    if (!isAdmin) return;
+
+    // 1. Pasang tombol manual "📥 Backup Data" di sidebar kiri Admin (di atas Refresh) sebagai cadangan tambahan
+    if (!document.getElementById("btnBackupPortalAdmin")) {
+      var btnRefresh = Array.from(document.querySelectorAll("#appHeaderBox button")).find(function (b) {
+        return (b.textContent || "").indexOf("Refresh") !== -1;
+      });
+      if (btnRefresh) {
+        var btnBackup = document.createElement("button");
+        btnBackup.type = "button";
+        btnBackup.id = "btnBackupPortalAdmin";
+        btnBackup.className = btnRefresh.className;
+        btnBackup.style.cssText = btnRefresh.style.cssText;
+        btnBackup.innerHTML = "📥 Backup Data";
+        btnBackup.onclick = function () {
+          if (unduhFileBackupOtomatis("manual") && typeof showToast === "function") {
+            showToast("Cadangan data manual berhasil diunduh!");
+          }
+        };
+        btnRefresh.insertAdjacentElement("beforebegin", btnBackup);
+      }
+    }
+
+    // 2. Auto-Backup otomatis 1x setiap hari saat Admin membuka portal (setelah data Firebase siap)
+    var hariIni = new Date().toISOString().slice(0, 10);
+    var kunciHarian = "tenjolink_autobackup_" + hariIni;
+    if (!localStorage.getItem(kunciHarian)) {
+      if (unduhFileBackupOtomatis("harian")) {
+        localStorage.setItem(kunciHarian, "1");
+        if (typeof showToast === "function") {
+          showToast("Auto-Backup harian tersimpan otomatis ke folder Downloads!");
+        }
+      }
+    }
+
+    // 3. Auto-Backup otomatis setiap kali jumlah tiket berstatus "Selesai" bertambah
+    var daftarWo = typeof tickets !== "undefined" ? tickets : (window.tickets || []);
+    if (Array.isArray(daftarWo)) {
+      var jmlSelesaiSekarang = daftarWo.filter(function (t) {
+        return String(t.status || "").trim().toLowerCase() === "selesai";
+      }).length;
+
+      var jmlSelesaiTersimpan = parseInt(localStorage.getItem("tenjolink_last_selesai_count") || "-1", 10);
+      if (jmlSelesaiTersimpan === -1) {
+        localStorage.setItem("tenjolink_last_selesai_count", String(jmlSelesaiSekarang));
+      } else if (jmlSelesaiSekarang > jmlSelesaiTersimpan) {
+        localStorage.setItem("tenjolink_last_selesai_count", String(jmlSelesaiSekarang));
+        unduhFileBackupOtomatis("wo-selesai-" + jmlSelesaiSekarang);
+        if (typeof showToast === "function") {
+          showToast("Auto-Backup otomatis terunduh (WO Selesai terbaru)!");
+        }
+      }
+    }
+  }
+
+  // 4. Pelindung anti-timpa di memori sesi agar tiket Selesai tidak pernah hilang saat sinkronisasi
   if (typeof window.pushToFirebase === "function" && !window._pushProtected) {
     window._pushProtected = true;
     var originalPush = window.pushToFirebase;
 
     window.pushToFirebase = async function () {
       try {
-        // Jika ada salinan cadangan tiket selesai di memori sesi ini, pastikan tidak hilang
         var listSekarang = typeof tickets !== "undefined" ? tickets : (window.tickets || []);
         if (Array.isArray(listSekarang) && Array.isArray(window._arsipTiketSelesai)) {
           var kodeSekarang = new Set(listSekarang.map(function (t) { return String(t.woNumber || t.id); }));
@@ -3028,7 +3075,6 @@
     };
   }
 
-  // Catat arsip tiket selesai secara otomatis di memori selama sesi berjalan
   function jagaArsipSelesai() {
     var list = typeof tickets !== "undefined" ? tickets : (window.tickets || []);
     if (!Array.isArray(list)) return;
@@ -3043,12 +3089,11 @@
     });
   }
 
-  pasangTombolBackupAdmin();
-  jagaArsipSelesai();
+  setTimeout(jalankanAutoBackupAdmin, 2500);
   setInterval(function () {
-    pasangTombolBackupAdmin();
+    jalankanAutoBackupAdmin();
     jagaArsipSelesai();
-  }, 600);
+  }, 2000);
 })();
 
   </script>
