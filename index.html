@@ -2564,22 +2564,12 @@
   }, false);
 })();
 
-/* === KUNCI SELURUH KOLOM HANYA SETELAH STATUS WO RESMI "SELESAI" === */
+/* === KUNCI SELURUH KOLOM & UBAH WARNA JADI ABU-ABU SETELAH WO SELESAI === */
 (function kunciKolomSetelahWoSelesaiStabil() {
   if (!document.getElementById("styleLockWoSelesai")) {
     var st = document.createElement("style");
     st.id = "styleLockWoSelesai";
     st.textContent = `
-      #sectionWO.wo-locked-selesai input:not(#woNumber),
-      #sectionWO.wo-locked-selesai select,
-      #sectionWO.wo-locked-selesai textarea {
-        background-color: #e2e8f0 !important;
-        color: #475569 !important;
-        border: 1px solid #cbd5e1 !important;
-        pointer-events: none !important;
-        cursor: not-allowed !important;
-        opacity: 1 !important;
-      }
       #sectionWO.wo-locked-selesai .btn-complete-hidden {
         display: none !important;
       }
@@ -2606,8 +2596,13 @@
       if (fSn) { fSn.value = ""; fSn.dataset.edited = ""; }
     }
 
-    // Cek status HANYA dari data tiket resmi (bukan dari teks label form)
-    var sudahSelesai = !!(tiket && String(tiket.status || "").trim().toLowerCase() === "selesai");
+    // Cek status selesai dari data tiket resmi maupun terisinya tanggal SELESAI WO (bukan "-")
+    var elSelesaiWo = Array.from(secWo.querySelectorAll("input")).find(function (inp) {
+      var baris = inp.closest("div, tr");
+      return baris && (baris.textContent || "").toUpperCase().indexOf("SELESAI WO") !== -1;
+    });
+    var tglSelesaiTerisi = !!(elSelesaiWo && elSelesaiWo.value && elSelesaiWo.value.trim() !== "" && elSelesaiWo.value.trim() !== "-");
+    var sudahSelesai = !!(tiket && String(tiket.status || "").trim().toLowerCase() === "selesai") || tglSelesaiTerisi;
 
     var isAdmin = typeof currentUser !== "undefined" && currentUser && String(currentUser.role || "").toLowerCase() === "admin";
     var harusDikunci = !isAdmin && sudahSelesai;
@@ -2616,10 +2611,19 @@
       if (!secWo.classList.contains("wo-locked-selesai")) {
         secWo.classList.add("wo-locked-selesai");
       }
+      // Ubah langsung warna seluruh kolom input menjadi abu-abu terkunci (#e2e8f0) seperti kolom atasnya
       secWo.querySelectorAll("input, select, textarea").forEach(function (el) {
         if (el.id === "woNumber") return;
-        if (!el.disabled) el.disabled = true;
-        if (!el.readOnly) el.readOnly = true;
+        el.disabled = true;
+        el.readOnly = true;
+        el.setAttribute("disabled", "disabled");
+        el.setAttribute("readonly", "readonly");
+        el.style.setProperty("background-color", "#e2e8f0", "important");
+        el.style.setProperty("color", "#475569", "important");
+        el.style.setProperty("border", "1px solid #cbd5e1", "important");
+        el.style.setProperty("pointer-events", "none", "important");
+        el.style.setProperty("cursor", "not-allowed", "important");
+        el.style.setProperty("opacity", "1", "important");
       });
       secWo.querySelectorAll("button").forEach(function (btn) {
         var txt = (btn.textContent || "").trim();
@@ -2628,7 +2632,6 @@
         }
       });
     } else {
-      // Pastikan saat status masih "Proses", kelas pengunci dicabut dan kolom Hasil Redaman & Catatan Teknis terbuka penuh
       if (secWo.classList.contains("wo-locked-selesai")) {
         secWo.classList.remove("wo-locked-selesai");
       }
@@ -2636,7 +2639,19 @@
         btn.classList.remove("btn-complete-hidden");
       });
 
-      // Pastikan kolom Hasil Redaman OPM & Catatan Teknis selalu terbuka aktif saat status masih Proses
+      // Saat status masih Proses, pastikan SN ONT, Hasil Redaman OPM, & Catatan Teknis berwarna putih aktif siap diisi
+      var inpSn = document.getElementById("snOnt");
+      if (inpSn) {
+        inpSn.disabled = false;
+        inpSn.readOnly = false;
+        inpSn.removeAttribute("disabled");
+        inpSn.removeAttribute("readonly");
+        inpSn.style.setProperty("background-color", "#ffffff", "important");
+        inpSn.style.setProperty("color", "#1e293b", "important");
+        inpSn.style.setProperty("pointer-events", "auto", "important");
+        inpSn.style.setProperty("cursor", "text", "important");
+      }
+
       var boxLaporan = Array.from(secWo.querySelectorAll("div")).find(function (d) {
         return (d.textContent || "").indexOf("Laporan Penyelesaian Teknisi") !== -1 && d.querySelectorAll("input, textarea").length >= 2;
       });
@@ -2646,6 +2661,8 @@
           inp.readOnly = false;
           inp.removeAttribute("disabled");
           inp.removeAttribute("readonly");
+          inp.style.setProperty("background-color", "#ffffff", "important");
+          inp.style.setProperty("color", "#1e293b", "important");
           inp.style.setProperty("pointer-events", "auto", "important");
           inp.style.setProperty("cursor", "text", "important");
         });
