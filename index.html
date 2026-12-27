@@ -2593,6 +2593,120 @@
   sinkronStatusWo();
   setInterval(sinkronStatusWo, 300);
 })();
+/* === CEGAH DUPLIKAT DAFTAR TUGAS PSB & GABUNGKAN PENGAJUAN AWAL KE WO PSB RESMI === */
+(function cegahDuplikatDaftarPsb() {
+  window._sumberPsbDipilihWo = window._sumberPsbDipilihWo || "";
+
+  // 1. Catat nomor WO pengajuan awal ketika Admin memilihnya di dropdown "Ambil Data Otomatis PSB"
+  if (!window._trackSumberPsbBound) {
+    window._trackSumberPsbBound = true;
+    document.addEventListener("change", function (e) {
+      if (e.target && e.target.id === "selectPengajuanPsb") {
+        window._sumberPsbDipilihWo = String(e.target.value || "").replace("#", "").trim();
+      }
+    }, true);
+
+    // 2. Saat Admin klik "Simpan & Tag Petugas", hapus otomatis tiket pengajuan awal yang sudah ditarik agar tidak dobel
+    document.addEventListener("click", function (e) {
+      var btn = e.target.closest("button");
+      if (!btn) return;
+      var txt = (btn.textContent || "").trim();
+
+      if (txt.indexOf("Simpan & Tag Petugas") !== -1) {
+        var kodeSumber = window._sumberPsbDipilihWo;
+        var woBaruAktif = document.getElementById("woNumber") ? document.getElementById("woNumber").value.replace("#", "").trim() : "";
+
+        setTimeout(async function () {
+          var daftarWo = typeof tickets !== "undefined" ? tickets : (window.tickets || []);
+          if (!Array.isArray(daftarWo)) return;
+
+          var adaYangDihapus = false;
+
+          // Hapus tiket pengajuan awal jika ditarik lewat dropdown ke WO PSB baru
+          if (kodeSumber && kodeSumber !== woBaruAktif) {
+            var idxSumber = daftarWo.findIndex(function (t) {
+              return String(t.woNumber || t.id).replace("#", "").trim() === kodeSumber;
+            });
+            if (idxSumber !== -1) {
+              daftarWo.splice(idxSumber, 1);
+              adaYangDihapus = true;
+            }
+            window._sumberPsbDipilihWo = "";
+          }
+
+          // Bersihkan juga jika ada tiket PSB aktif lain dengan Nama + No. HP yang persis sama (salah satunya belum di-tag petugas)
+          var tiketSekarang = daftarWo.find(function (t) {
+            return String(t.woNumber || t.id).replace("#", "").trim() === woBaruAktif;
+          });
+          if (tiketSekarang && String(tiketSekarang.jenisWo || "").toUpperCase().indexOf("PSB") !== -1) {
+            var namaNow = String(tiketSekarang.namaPelanggan || "").trim().toLowerCase();
+            var hpNow = String(tiketSekarang.noHp || "").replace(/\D/g, "");
+            if (namaNow) {
+              for (var i = daftarWo.length - 1; i >= 0; i--) {
+                var item = daftarWo[i];
+                var kodeItem = String(item.woNumber || item.id).replace("#", "").trim();
+                if (kodeItem === woBaruAktif) continue;
+                if (String(item.status || "").toLowerCase() === "selesai") continue;
+                if (String(item.jenisWo || "").toUpperCase().indexOf("PSB") === -1) continue;
+
+                var namaItem = String(item.namaPelanggan || "").trim().toLowerCase();
+                var hpItem = String(item.noHp || "").replace(/\D/g, "");
+                var belumAdaPetugas = !Array.isArray(item.assignedTo) || item.assignedTo.length === 0;
+
+                if (namaItem === namaNow && (!hpNow || !hpItem || hpItem === hpNow) && belumAdaPetugas) {
+                  daftarWo.splice(i, 1);
+                  adaYangDihapus = true;
+                }
+              }
+            }
+          }
+
+          if (adaYangDihapus) {
+            if (typeof pushToFirebase === "function") await pushToFirebase();
+            if (typeof renderTicketTable === "function") renderTicketTable();
+            if (typeof renderAll === "function") renderAll();
+            if (typeof updateBadges === "function") updateBadges();
+          }
+        }, 250);
+      }
+
+      // 3. Cegah penginputan dobel di "+ Daftar Pelanggan Baru" jika Nama + No. HP (atau NIK) yang sama masih aktif di Daftar Tugas
+      if (txt.indexOf("Simpan & Ajukan Pemasangan Baru") !== -1) {
+        var secCust = document.getElementById("sectionCustomers") || btn.closest("section, .card");
+        if (!secCust) return;
+
+        var semuaInput = Array.from(secCust.querySelectorAll("input"));
+        var inpNama = semuaInput.find(function (i) { return (i.placeholder || "").toLowerCase().indexOf("nama") !== -1; });
+        var inpHp = semuaInput.find(function (i) { return (i.placeholder || "").toLowerCase().indexOf("08") !== -1 || (i.type === "tel"); });
+        var inpNik = document.getElementById("psbNikKtp");
+
+        var namaVal = inpNama ? inpNama.value.trim().toLowerCase() : "";
+        var hpVal = inpHp ? inpHp.value.replace(/\D/g, "") : "";
+        var nikVal = inpNik ? inpNik.value.trim() : "";
+
+        var daftarWo = typeof tickets !== "undefined" ? tickets : (window.tickets || []);
+        var sudahAda = daftarWo.some(function (t) {
+          if (String(t.status || "").toLowerCase() === "selesai") return false;
+          if (String(t.jenisWo || "").toUpperCase().indexOf("PSB") === -1) return false;
+
+          var tNama = String(t.namaPelanggan || "").trim().toLowerCase();
+          var tHp = String(t.noHp || "").replace(/\D/g, "");
+          var tNik = String(t.nikKtp || "").trim();
+
+          if (nikVal && tNik && nikVal === tNik) return true;
+          if (namaVal && hpVal && tNama === namaVal && tHp === hpVal) return true;
+          return false;
+        });
+
+        if (sudahAda) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          alert("Pendaftaran pelanggan dengan data yang sama masih aktif di Daftar Tugas! Gunakan data baru jika ingin mendaftarkan pelanggan yang berbeda.");
+        }
+      }
+    }, true);
+  }
+})();
 
   </script>
 </body>
