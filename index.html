@@ -2707,14 +2707,25 @@
     }, true);
   }
 })();
-/* === MENU "REQUEST PSB (N)" DI SIDEBAR ADMIN & PISAHKAN DARI DAFTAR TUGAS === */
+
+/* === MENU "REQUEST PSB (N)" DI ATAS "DAFTAR TUGAS" & TAMPILKAN PENUH TUGAS YANG SUDAH DI-TAG === */
 (function tambahMenuRequestPsbAdmin() {
+  function punyaPetugasDiTag(t) {
+    if (!t) return false;
+    if (Array.isArray(t.assignedTo)) {
+      return t.assignedTo.filter(function (x) { return String(x || "").trim() !== ""; }).length > 0;
+    }
+    if (typeof t.assignedTo === "string") {
+      return t.assignedTo.trim() !== "" && t.assignedTo.trim() !== "-" && t.assignedTo.trim() !== "[]";
+    }
+    return false;
+  }
+
   function isPengajuanRequestBaru(t) {
     if (!t) return false;
     var jns = String(t.jenisWo || "").toUpperCase();
     var st = String(t.status || "").toLowerCase();
-    var belumDiTag = !Array.isArray(t.assignedTo) || t.assignedTo.length === 0;
-    return jns.indexOf("PSB") !== -1 && st !== "selesai" && belumDiTag;
+    return jns.indexOf("PSB") !== -1 && st !== "selesai" && !punyaPetugasDiTag(t);
   }
 
   function renderIsiTabelRequest() {
@@ -2772,7 +2783,7 @@
     var daftarWo = typeof tickets !== "undefined" ? tickets : (window.tickets || []);
     var jmlRequest = daftarWo.filter(isPengajuanRequestBaru).length;
 
-    // 1. Pasang tombol menu "Request PSB (N)" tepat di bawah "Daftar Tugas" (khusus Admin)
+    // 1. Pasang tombol menu "Request PSB (N)" TEPAT DI ATAS "Daftar Tugas" (sehingga Daftar Tugas berada di bawah Request PSB & di atas Histori Selesai)
     var btnReq = document.getElementById("tabBtnRequestPsb");
     if (!btnReq && isAdmin) {
       btnReq = document.createElement("button");
@@ -2781,9 +2792,8 @@
       btnReq.className = tabTickets.className;
       btnReq.style.cssText = tabTickets.style.cssText;
       btnReq.textContent = "Request PSB (" + jmlRequest + ")";
-      tabTickets.insertAdjacentElement("afterend", btnReq);
+      tabTickets.insertAdjacentElement("beforebegin", btnReq);
 
-      // Buat halaman/section Request PSB di area konten utama
       var secTickets = document.getElementById("sectionTickets");
       if (secTickets && !document.getElementById("sectionRequestPsb")) {
         var secReq = document.createElement("div");
@@ -2809,11 +2819,10 @@
             </table>
           </div>
         `;
-        secTickets.insertAdjacentElement("afterend", secReq);
+        secTickets.insertAdjacentElement("beforebegin", secReq);
       }
 
       btnReq.addEventListener("click", function () {
-        // Nonaktifkan active pada tombol menu lain & sembunyikan section lain
         document.querySelectorAll("#appHeaderBox .nav-buttons-row button").forEach(function (b) {
           b.classList.remove("active");
         });
@@ -2833,6 +2842,10 @@
 
     if (btnReq) {
       btnReq.style.setProperty("display", isAdmin ? "flex" : "none", "important");
+      // Pastikan posisi Request PSB selalu tepat di atas Daftar Tugas
+      if (btnReq.nextElementSibling !== tabTickets) {
+        tabTickets.insertAdjacentElement("beforebegin", btnReq);
+      }
       var teksBaru = "Request PSB (" + jmlRequest + ")";
       if (btnReq.textContent !== teksBaru) btnReq.textContent = teksBaru;
     }
@@ -2851,7 +2864,7 @@
       }
     });
 
-    // 2. Pada Daftar Tugas Admin: sembunyikan baris pengajuan PSB baru yang belum di-tag petugas & perbarui angka Daftar Tugas
+    // 2. Pada Daftar Tugas Admin: tampilkan penuh semua tugas yang sudah di-tag petugas & sembunyikan hanya request PSB yang belum di-tag
     if (isAdmin) {
       var secTickets = document.getElementById("sectionTickets");
       var jumlahTugasResmi = daftarWo.filter(function (t) {
@@ -2874,6 +2887,8 @@
           var matchKode = (tr.firstElementChild ? tr.firstElementChild.textContent : "").match(/#WO\d+/);
           if (matchKode && kodeRequestSet.has(matchKode[0])) {
             tr.style.display = "none";
+          } else {
+            tr.style.display = "";
           }
         });
       }
@@ -2897,7 +2912,6 @@
         if (sReq) sReq.style.setProperty("display", "none", "important");
         if (bReq) bReq.classList.remove("active");
 
-        // Buka form WO PSB baru dan otomatis tarik data request tersebut
         var btnSidePsb = document.getElementById("sideBtnWoPsb");
         if (btnSidePsb) btnSidePsb.click();
 
