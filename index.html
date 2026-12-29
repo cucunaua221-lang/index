@@ -3145,6 +3145,87 @@
     }, 80);
   }, true);
 })();
+/* === PASTIKAN TIKET YANG SUDAH SELESAI OTOMATIS PINDAH DARI DAFTAR TUGAS KE HISTORI SELESAI === */
+(function sinkronPindahWoSelesaiDariDaftarTugas() {
+  async function bersihkanWoSelesaiDiDaftarTugas() {
+    var daftarWo = typeof tickets !== "undefined" ? tickets : (window.tickets || []);
+    if (!Array.isArray(daftarWo) || daftarWo.length === 0) return;
+
+    // Kumpulkan semua nomor WO yang sudah resmi berstatus "Selesai"
+    var setKodeSelesai = new Set();
+    daftarWo.forEach(function (t) {
+      if (!t) return;
+      var st = String(t.status || "").trim().toLowerCase();
+      if (st === "selesai" || st === "done" || st === "completed" || t.completedAt || t.selesaiOleh) {
+        var kode = String(t.woNumber || t.id || "").replace("#", "").trim();
+        if (kode) setKodeSelesai.add(kode);
+      }
+    });
+
+    if (setKodeSelesai.size === 0) return;
+
+    // 1. Jika ada duplikat nomor WO yang sama di array tickets (satu Selesai, satu masih Proses), hapus yang masih Proses
+    var adaDuplikatProses = false;
+    for (var i = daftarWo.length - 1; i >= 0; i--) {
+      var item = daftarWo[i];
+      if (!item) continue;
+      var kodeItem = String(item.woNumber || item.id || "").replace("#", "").trim();
+      var stItem = String(item.status || "").trim().toLowerCase();
+      if (setKodeSelesai.has(kodeItem) && stItem !== "selesai" && !item.completedAt && !item.selesaiOleh) {
+        daftarWo.splice(i, 1);
+        adaDuplikatProses = true;
+      }
+    }
+
+    if (adaDuplikatProses) {
+      if (typeof pushToFirebase === "function") await pushToFirebase();
+      if (typeof renderTicketTable === "function") renderTicketTable();
+      if (typeof renderHistoryTable === "function") renderHistoryTable();
+      if (typeof renderAll === "function") renderAll();
+      if (typeof updateBadges === "function") updateBadges();
+    }
+
+    // 2. Pastikan di tampilan tabel Daftar Tugas (#sectionTickets), tidak ada baris dengan nomor WO yang sudah Selesai
+    var secTickets = document.getElementById("sectionTickets");
+    if (secTickets) {
+      secTickets.querySelectorAll("tbody tr").forEach(function (tr) {
+        var matchKode = (tr.firstElementChild ? tr.firstElementChild.textContent : "").match(/#?([A-Za-z0-9_-]*WO\d+)/i);
+        if (matchKode) {
+          var k = matchKode[0].replace("#", "").trim();
+          if (setKodeSelesai.has(k)) {
+            tr.style.setProperty("display", "none", "important");
+          }
+        }
+      });
+    }
+
+    // 3. Perbarui angka badge Daftar Tugas agar akurat hanya menghitung tugas yang belum selesai
+    var tabTickets = document.getElementById("tabBtnTickets");
+    if (tabTickets) {
+      var isAdmin = typeof currentUser !== "undefined" && currentUser && String(currentUser.role || "").toLowerCase() === "admin";
+      if (isAdmin) {
+        var sisaTugasAktif = daftarWo.filter(function (t) {
+          if (!t) return false;
+          var st = String(t.status || "").trim().toLowerCase();
+          var jns = String(t.jenisWo || "").toUpperCase();
+          var punyaPetugas = Array.isArray(t.assignedTo)
+            ? t.assignedTo.filter(function (x) { return String(x || "").trim() !== ""; }).length > 0
+            : (typeof t.assignedTo === "string" && t.assignedTo.trim() !== "" && t.assignedTo.trim() !== "-" && t.assignedTo.trim() !== "[]");
+          var isReqBaru = jns.indexOf("PSB") !== -1 && !punyaPetugas;
+          return st !== "selesai" && !t.completedAt && !t.selesaiOleh && !isReqBaru;
+        }).length;
+
+        var labelSeharusnya = "Daftar Tugas (" + sisaTugasAktif + ")";
+        if (tabTickets.textContent !== labelSeharusnya) {
+          tabTickets.textContent = labelSeharusnya;
+        }
+      }
+    }
+  }
+
+  bersihkanWoSelesaiDiDaftarTugas();
+  setInterval(bersihkanWoSelesaiDiDaftarTugas, 400);
+})();
 
   </script>
 </body>
